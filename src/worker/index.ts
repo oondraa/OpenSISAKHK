@@ -8,6 +8,7 @@ import { SCHOOL_FILES, fetchSchoolImage, isTick, schoolWeeks, sha256 } from "./s
 import { isPushEndpoint, sendPush } from "./push";
 import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, type TestKind } from "../shared/tests";
 import { iredoDelays, mhdDepartures } from "./live";
+import { fetchCrowd } from "./menza";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
 
 type Bindings = {
@@ -27,6 +28,8 @@ type Bindings = {
   /** Login attempts per IP; logins per SIS username, canteen logins and test pushes per student (wrangler.jsonc "ratelimits"). */
   LOGIN_IP_LIMIT?: RateLimit;
   LOGIN_USER_LIMIT?: RateLimit;
+  /** OpenŠtudent's canteen crowd forecast (optional; without it the Obědy screen has no crowd card). */
+  MENZA_URL?: string;
 };
 type Env = { Bindings: Bindings; Variables: { session: Session } };
 
@@ -347,6 +350,9 @@ app.get("/canteen", async (c) => {
     return c.json({ connected: false, balance: null, days: [], error: "strava_bad_credentials" });
   }
 });
+
+/** How busy the canteen will be today and on a usual weekday: a forecast from timetables, not a live count. */
+app.get("/canteen/crowd", async (c) => c.json(await fetchCrowd(c.env.MENZA_URL, pragueToday()), 200, { "cache-control": "private, max-age=600" }));
 
 /**
  * Orders a meal for a day (switching from the ordered one), or cancels the day with `veta: null`. Real money:

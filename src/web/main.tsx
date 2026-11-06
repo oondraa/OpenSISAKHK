@@ -46,6 +46,22 @@ if (import.meta.env.DEV) {
         });
         return new Response(JSON.stringify({ week, days }), { headers: { "content-type": "application/json" } });
       }
+      const json = (v: unknown) => new Response(JSON.stringify(v), { headers: { "content-type": "application/json" } });
+      const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
+      if (url.includes("/api/canteen/crowd")) {
+        // OpenŠtudent's forecast for 2026-11-06, as the Worker sends it (5-minute points from 10:45).
+        const wait = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6, 1.3, 1.2, 0, 0, 0, 0, 0, 0, 0, 2.1, 6.2, 9.2, 7.9, 5.4, 2.9, 0.5, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1];
+        const day = { from: "10:45", open: ["11:15", "14:30"], wait, crowd: wait.map(() => 0), best: { from: "11:15", to: "11:30", wait: 0 }, peakWait: { time: "13:44", min: 9.8 } };
+        return json({ available: true, date: today, today: day, typical: { 1: day, 2: day, 3: day, 4: day, 5: day } });
+      }
+      if (url.includes("/api/canteen")) {
+        const meal = (n: number, name: string) => ({ veta: String(n), number: n, label: `Oběd ${n}`, name, price: 49, ordered: n === 1, editable: false, allergens: ["01", "07"] });
+        const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+          const date = new Date(Date.parse(`${today}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
+          return { date, soup: "Polévka česneková", meals: [meal(1, "Kuřecí řízek, brambory"), meal(2, "Těstoviny s rajčaty")], closed: null, deadline: `${date}T12:00:00` };
+        });
+        return json({ connected: true, balance: 312, days });
+      }
       return new Response(JSON.stringify({ error: "mock" }), { status: 503, headers: { "content-type": "application/json" } });
     };
   }

@@ -11,7 +11,7 @@ Aplikace bere data ze školního systému [SIS (KybernaIS)](https://sis.ssakhk.c
 
 | Tab | Co ukazuje |
 | --- | --- |
-| **Rozvrh** | Tvůj osobní rozvrh včetně volitelných předmětů a skupin. Změněné hodiny jsou zvýrazněné. Karta „Teď / Další“, swipe mezi dny, oběd (s propojenou Stravou i jaké číslo máš objednané), odkaz na Meet. |
+| **Rozvrh** | Tvůj osobní rozvrh včetně volitelných předmětů a skupin. Změněné hodiny jsou zvýrazněné. Karta „Teď / Další“, swipe mezi dny, oběd (s propojenou Stravou i jaké číslo máš objednané, a jestli bude fronta), odkaz na Meet. |
 | **Gym** | Jestli je **posilovna (P0)** teď volná, a po hodinách, která třída tam je. |
 | **Známky** | Známky po předmětech s váhou, typem a komentářem a průměr, který počítá SIS. |
 | **Absence** | Zameškané hodiny po předmětech proti hranici 30–35 % a kolik hodin ještě musíš odchodit (nebo můžeš vynechat) do konce pololetí. |
@@ -99,6 +99,12 @@ používá JSON API, které je za webem app.strava.cz ([`src/worker/strava.ts`](
 Stravy jsou jen ve stejné zašifrované cookie jako přihlášení do SIS, server je neukládá. Při otevření rozvrhu se
 Worker přihlásí, přečte objednávky na příští ~3 týdny, odhlásí se a u oběda ukáže číslo a název jídla, nebo
 „Nemáš objednáno“. Objednává se dál ve Stravě.
+
+**Fronta v jídelně** ([`src/worker/menza.ts`](../src/worker/menza.ts)) je odhad z projektu OpenŠtudent, ne živý počet
+lidí: ten nikdo nezveřejňuje. OpenŠtudent ho počítá jednou denně z rozvrhů škol, které chodí do Jídelny Hradecká, a ze
+simulace fronty. Worker si soubor z `MENZA_URL` drží hodinu v edge cache (chybu 10 minut), takže OpenŠtudent dostane
+pár desítek dotazů denně bez ohledu na počet uživatelů. Obědy ukazují čekání po pěti minutách, rozvrh u oběda
+„bez fronty“ nebo „fronta ~X min“ podle toho, kdy přijdeš. Bez `MENZA_URL` se nic z toho neukáže.
 
 ## Notifikace
 

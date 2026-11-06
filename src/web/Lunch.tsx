@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { api, cache, type CanteenResponse } from "./api";
 import type { Meal, MenuDay } from "../worker/strava";
+import { STEP, type Crowd } from "../worker/menza";
+import { crowdFor, verdict } from "./crowd";
 import { DayStrip, Empty, LargeHeader, SkeletonList } from "./ui";
 import { useCachedFetch } from "./useFetch";
-import { WEEKDAYS, addDays, longDate, mondayOf, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
+import { WEEKDAYS, addDays, longDate, minutes, mondayOf, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
 import { CalendarOffIcon, UtensilsIcon } from "./icons";
 
 const kc = (n: number) => `${n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
@@ -31,6 +33,7 @@ type Pending = { day: MenuDay; meal: Meal | null; from: Meal | null };
 
 export function Lunch({ onError }: { onError: (e: unknown) => boolean }) {
   const menu = useCachedFetch<CanteenResponse>("canteen", api.canteen, onError);
+  const crowd = useCachedFetch<Crowd>("canteen-crowd", api.canteenCrowd, () => true);
   const [fresh, setFresh] = useState<CanteenResponse | null>(null);
   const data = fresh ?? menu.data;
   const [picked, setPicked] = useState<string | null>(null);
@@ -115,6 +118,7 @@ export function Lunch({ onError }: { onError: (e: unknown) => boolean }) {
                 </button>
               ))}
             </div>
+            <CrowdCard crowd={crowd.data} date={day.date} />
             {ordered && ordered.editable && (
               <button className="row-button destructive lunch-cancel" disabled={busy} onClick={() => setPending({ day, meal: null, from: ordered })}>
                 Odhlásit oběd
@@ -135,6 +139,54 @@ export function Lunch({ onError }: { onError: (e: unknown) => boolean }) {
       </div>
       {pending && <ConfirmOrder p={pending} busy={busy} onConfirm={confirm} onCancel={() => setPending(null)} />}
     </div>
+  );
+}
+
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+
+/**
+ * The queue over lunch, as bars: today's forecast, or a usual weekday. OpenŠtudent computes it from the timetables of
+ * the schools that eat here, so it's labelled "odhad", never a live count.
+ */
+function CrowdCard({ crowd, date }: { crowd: Crowd | null; date: string }) {
+  const f = crowdFor(crowd, date);
+  if (!f || !f.wait.length) return null;
+  const live = crowd?.date === date && date === todayPrague();
+  const start = minutes(f.from);
+  // Only the opening hours: before and after there's nobody to serve.
+  const [lo, hi] = f.open ? [minutes(f.open[0]), minutes(f.open[1])] : [start, start + f.wait.length * STEP];
+  const points = f.wait.map((w, i) => ({ t: start + i * STEP, w })).filter((p) => p.t >= lo && p.t < hi);
+  if (!points.length) return null;
+  const top = Math.max(5, ...points.map((p) => p.w));
+  const now = nowMinutesPrague();
+  const nowPoint = live ? points.find((p) => now >= p.t && now < p.t + STEP) : undefined;
+  const ticks = points.filter((p) => p.t % 60 === 0);
+  const label = (p: { t: number; w: number }) => `${hhmm(p.t)} ${verdict(p.w)!.text}`;
+  return (
+    <section className="crowd" aria-label="Fronta v jídelně">
+      <div className="crowd-head">
+        <span className="crowd-title">Fronta</span>
+        <span className="crowd-note">{crowd?.date === date ? "odhad" : "obvykle"}</span>
+      </div>
+      <div className="crowd-bars" role="img" aria-label={points.map(label).join(", ")}>
+        {points.map((p) => (
+          <span key={p.t} className={`crowd-bar ${p === nowPoint ? "now" : ""}`} style={{ height: `${Math.max(4, (p.w / top) * 100)}%` }} title={label(p)} />
+        ))}
+      </div>
+      <div className="crowd-axis" aria-hidden="true">
+        {ticks.map((p) => (
+          <span key={p.t} style={{ left: `${((p.t - lo) / (points.length * STEP)) * 100}%` }}>
+            {hhmm(p.t)}
+          </span>
+        ))}
+      </div>
+      {f.best && (
+        <p className="crowd-summary">
+          Nejlíp {f.best.from}–{f.best.to}
+          {f.peakWait && f.peakWait.min >= 2 && <span className="crowd-worst"> · nejhůř {f.peakWait.time} (~{Math.round(f.peakWait.min)} min)</span>}
+        </p>
+      )}
+    </section>
   );
 }
 

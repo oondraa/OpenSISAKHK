@@ -437,6 +437,8 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .tt-row.lunch .tt-period { color: var(--green); }
 .tt-row.lunch .tt-period .icon { stroke-width: 2.2; }
 .tt-row.lunch .tt-room { color: var(--green); }
+.tag.queue-ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: color-mix(in srgb, var(--green) 70%, var(--text)); }
+.tag.queue-bad { background: color-mix(in srgb, var(--orange) 18%, transparent); color: color-mix(in srgb, var(--orange) 65%, var(--text)); }
 .tt-row.lunch.past .tt-period { color: var(--text-3); }
 .tt-row.lunch.past .tt-room { color: var(--text-2); }
 .tt-row.lunch.now { background: color-mix(in srgb, var(--green) 14%, transparent); }
@@ -894,6 +896,18 @@ button.tt-row:active { background-color: var(--fill); transition-duration: 0ms; 
 .meal-price { margin-left: auto; font-size: 0.875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .meal-name { font-size: 1.0625rem; line-height: 1.35; }
 .meal-allergens { font-size: 0.75rem; color: var(--text-3); line-height: 1.35; }
+.crowd { margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.crowd-head { display: flex; align-items: baseline; gap: 8px; }
+.crowd-title { font-weight: 650; }
+.crowd-note { margin-left: auto; font-size: 0.75rem; color: var(--text-2); }
+.crowd-bars { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 10px; border-bottom: 1px solid var(--separator); }
+.crowd-bar { flex: 1; min-width: 0; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.crowd-bar.now { background: var(--accent); }
+.crowd-axis { position: relative; height: 16px; margin-top: 4px; font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.crowd-axis span { position: absolute; transform: translateX(-50%); }
+.crowd-axis span:first-child { transform: none; }
+.crowd-summary { margin: 6px 0 0; font-size: 0.875rem; line-height: 1.4; }
+.crowd-worst { color: var(--text-2); }
 .lunch-cancel { width: 100%; margin-top: 12px; padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
 .order-summary { display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; line-height: 1.4; }
 .order-from { color: var(--text-2); text-decoration: line-through; text-decoration-color: var(--text-3); }

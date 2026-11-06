@@ -3,6 +3,8 @@ import { api, cache, type LunchResponse, type TestsResponse, type TimetableDay, 
 import { TEST_KINDS, sameLesson, type TestItem } from "../shared/tests";
 import type { Lesson } from "../worker/parse";
 import type { LunchDay } from "../worker/strava";
+import type { Crowd, CrowdDay } from "../worker/menza";
+import { crowdFor, verdict, waitAt } from "./crowd";
 import { Chevron, DayPager, DayStrip, Empty, LargeHeader, SkeletonList } from "./ui";
 import { WEEKDAYS, addDays, defaultSchoolDay, inMinutes, longDate, minutes, mondayOf, nextSchoolDay, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
 import { useCachedFetch } from "./useFetch";
@@ -36,6 +38,8 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
   const days = data?.week === monday ? data.days : [];
   // Canteen orders (Strava), when connected in Settings. A failure just leaves the plain lunch card.
   const lunch = useCachedFetch<LunchResponse>("lunch", api.lunch, onError);
+  // How long the canteen queue will be (OpenŠtudent's forecast). Optional: without it the lunch row stays as it was.
+  const crowd = useCachedFetch<Crowd>("canteen-crowd", api.canteenCrowd, () => true);
   // Strava lists days from today ~3 weeks ahead; outside that range there's nothing to say.
   const lunchFor = (date: string) => {
     const ds = lunch.data?.connected ? lunch.data.days : [];
@@ -89,7 +93,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
                     {WEEKDAYS[i]} <span>{Number(date.slice(8))}. {Number(date.slice(5, 7))}.</span>
                   </button>
                   {day ? (
-                    <DayView day={day} live={date === today} now={now} meal={lunchFor(date)} from={from} grid scroll={false} />
+                    <DayView day={day} live={date === today} now={now} meal={lunchFor(date)} queue={crowdFor(crowd.data, date)} from={from} grid scroll={false} />
                   ) : loading ? (
                     <SkeletonList count={6} />
                   ) : (
@@ -104,7 +108,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
         <DayPager index={weekdayIndex(selected)} onIndex={(i) => setSelected(addDays(monday, i))}>
           {[0, 1, 2, 3, 4].map((i) => {
             const day = days.find((d) => d.date === addDays(monday, i));
-            if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} from={from} />;
+            if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} queue={crowdFor(crowd.data, day.date)} from={from} />;
             return loading ? <SkeletonList key={i} count={7} side /> : <Empty key={i} icon={<CalendarOffIcon size={40} />} title="Žádná data" />;
           })}
         </DayPager>
@@ -206,11 +210,13 @@ type State = "past" | "now" | "future";
  * `from`: the week's earliest first period. A day starting later says so: in the week view (`grid`) with an empty
  * slot for each period it skips, so its lessons sit level with the other days', on a phone with one quiet line.
  */
-function DayView({ day, live, now, meal, from, grid = false, scroll = true }: {
+function DayView({ day, live, now, meal, queue, from, grid = false, scroll = true }: {
   day: TimetableDay;
   live: boolean;
   now: number;
   meal?: LunchDay;
+  /** the canteen queue forecast for this day, if there is one */
+  queue?: CrowdDay | null;
   from: number;
   grid?: boolean;
   scroll?: boolean;
@@ -289,6 +295,7 @@ function DayView({ day, live, now, meal, from, grid = false, scroll = true }: {
                       <span className="tt-main">
                         <span className="tt-subject">
                           <span className="tt-name">{meal?.ordered?.label ?? "Oběd"}</span>
+                          {queue && state(it) !== "past" && <QueueTag v={verdict(waitAt(queue, it.start))} />}
                         </span>
                         <span className="tt-meta">
                           {it.start}–{it.end} · {meal ? (meal.ordered?.name ?? "Nemáš objednáno") : "Jídelna"}
@@ -438,5 +445,15 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
         </div>
       </div>
     </li>
+  );
+}
+
+/** "bez fronty" / "fronta ~6 min" when you get to the canteen: a forecast from timetables, so it says so on hover. */
+function QueueTag({ v }: { v: ReturnType<typeof verdict> }) {
+  if (!v) return null;
+  return (
+    <span className={`tag ${v.ok ? "queue-ok" : "queue-bad"}`} title="Odhad fronty z rozvrhů škol (OpenŠtudent)">
+      {v.text}
+    </span>
   );
 }

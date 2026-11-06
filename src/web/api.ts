@@ -1,5 +1,6 @@
 import type { Absence, Day, Finance, Project, ProjectChoice, Subject } from "../worker/parse";
 import type { LunchDay, Menu } from "../worker/strava";
+import type { Crowd } from "../worker/menza";
 import type { TestItem, TestKind } from "../shared/tests";
 
 export type TimetableDay = Day;
@@ -64,6 +65,8 @@ export const api = {
   setClass: (cls: string) => post("/me/class", { cls }),
   lunch: () => call<LunchResponse>("/lunch"),
   canteen: () => call<CanteenResponse>("/canteen"),
+  /** Canteen crowd forecast from OpenŠtudent (from timetables, not a live count). */
+  canteenCrowd: () => call<Crowd>("/canteen/crowd"),
   /** Orders `veta` for the day (switching from the ordered meal), or cancels the day with null. */
   order: (date: string, veta: string | null) =>
     call<CanteenResponse>("/canteen/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, veta }) }),
