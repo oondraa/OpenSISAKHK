@@ -24,9 +24,21 @@ Co máš teď a kde. Kolik hodin ještě můžeš vynechat. Kde si sednout ve vo
 <table>
   <tr>
     <td><img src="site/shots/home.webp" alt="Přehled: právě běžící hodina, průměr, absence, oběd, volné učebny"></td>
-    <td><img src="site/shots/timetable.webp" alt="Rozvrh se suplováním a obědem"></td>
+    <td><img src="site/shots/timetable-day.webp" alt="Rozvrh se suplováním a obědem"></td>
     <td><img src="site/shots/rooms.webp" alt="Volné učebny"></td>
     <td><img src="site/shots/home-dark.webp" alt="Přehled v tmavém režimu"></td>
+  </tr>
+  <tr>
+    <td><img src="site/shots/sidequesty.webp" alt="SideQuesty: stihneš to o obědě do Atria a zpátky?"></td>
+    <td><img src="site/shots/sidequesty-route.webp" alt="SideQuesty: cesta MHD i pěšky se spoji"></td>
+    <td><img src="site/shots/tests.webp" alt="Testy sdílené s celou třídou"></td>
+    <td><img src="site/shots/teachers.webp" alt="Učitelé: kdo kde zrovna učí"></td>
+  </tr>
+  <tr>
+    <td><img src="site/shots/lunch.webp" alt="Obědy s objednávkou a alergeny"></td>
+    <td><img src="site/shots/gym.webp" alt="Posilovna"></td>
+    <td><img src="site/shots/finance.webp" alt="Finance: fond a školné (částky rozmazané)"></td>
+    <td><img src="site/shots/settings-order.webp" alt="Pořadí sekcí na ploše"></td>
   </tr>
 </table>
 
@@ -56,6 +68,15 @@ zůstane. Vybereš si den i hodinu.
 zrušíš jedním klepnutím a víš, do kdy to jde.
 
 **Posilovna.** Jestli je teď volná a kdy tam která třída je, ze školního rozvrhu.
+
+**SideQuesty.** Stihneš o obědě skočit do Atria a vrátit se na hodinu? Vybereš místo a okno (před školou, oběd, po
+škole) a appka podle jízdních řádů MHD a živých zpoždění řekne *stihneš*, *těsně*, nebo *nestihneš*, i s cestou tam
+a zpátky. Svoje místa si pojmenuješ, jak jim říkáš.
+
+**Testy pro celou třídu.** Kdo přidá test, ten ho přidá všem ze třídy (nebo jen své skupině). Když test neplatí,
+po třech hlášeních zmizí.
+
+**Učitelé.** Kde kdo v kterou hodinu učí, s předmětem, třídou a učebnou. Hledáš podle zkratky.
 
 **Notifikace, které stojí za to.** Změna tvého rozvrhu, nová známka, nová absence. Škola přepisuje rozvrh hlavně
 večer a v noci, appka hlídá nepřetržitě a pošle přesně to, co se změnilo u tebe, třeba
