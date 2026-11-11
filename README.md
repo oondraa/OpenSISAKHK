@@ -155,5 +155,5 @@ licence, viz [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ---
 
-<sub>Studentská aplikace. Není spojená se školou, s autory SIS ani se Strava.cz. Vytvořil
-[Ondra](https://github.com/oondraa) · [Ko-fi](https://ko-fi.com/oondraa).</sub>
+<sub>Studentská aplikace. Není spojená se školou, s autory SIS ani se Strava.cz. Osobní projekt
+[Ondřeje Zajíčka (oondraa)](https://oondraa.pages.dev/), nepatří pod OZDIGITAL · [GitHub](https://github.com/oondraa) · [Ko-fi](https://ko-fi.com/oondraa).</sub>
