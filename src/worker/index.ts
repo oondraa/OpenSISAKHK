@@ -9,6 +9,7 @@ import { isPushEndpoint, sendPush } from "./push";
 import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, type TestKind } from "../shared/tests";
 import { iredoDelays, mhdDepartures } from "./live";
 import { fetchCrowd } from "./menza";
+import { fetchFriendSchools, fetchFriendGroups, fetchFriendTimetable } from "./friends";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
 
 type Bindings = {
@@ -30,6 +31,8 @@ type Bindings = {
   LOGIN_USER_LIMIT?: RateLimit;
   /** OpenŠtudent's canteen crowd forecast (optional; without it the Obědy screen has no crowd card). */
   MENZA_URL?: string;
+  /** OpenŠtudent's base URL for "Rozvrhy kámošů" (optional; without it the Kámoši screen stays empty/hidden). */
+  OPENSTUDENT_URL?: string;
 };
 type Env = { Bindings: Bindings; Variables: { session: Session } };
 
@@ -272,6 +275,25 @@ app.get("/live/mhd", async (c) => {
   const lon = Number(c.req.query("lon"));
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat - 50.2) > 0.2 || Math.abs(lon - 15.83) > 0.3) return c.json({ error: "bad_place" }, 400);
   return c.json({ departures: await mhdDepartures(lat, lon) }, 200, { "cache-control": "private, max-age=15" });
+});
+
+// Rozvrhy kámošů: a cached proxy on OpenŠtudent's public class timetables (friends.ts). Logged-in students only,
+// like /live/*, so it isn't an open proxy. Empty when OPENSTUDENT_URL isn't set, which hides the screen.
+app.get("/friends/schools", async (c) =>
+  c.json({ schools: await fetchFriendSchools(c.env.OPENSTUDENT_URL) }, 200, { "cache-control": "private, max-age=600" }),
+);
+app.get("/friends/groups", async (c) => {
+  const school = c.req.query("school") ?? "";
+  const cls = c.req.query("class") ?? "";
+  if (!school || !cls) return c.json({ groups: [] });
+  return c.json({ groups: await fetchFriendGroups(c.env.OPENSTUDENT_URL, school, cls) }, 200, { "cache-control": "private, max-age=600" });
+});
+app.get("/friends/timetable", async (c) => {
+  const school = c.req.query("school") ?? "";
+  const cls = c.req.query("class") ?? "";
+  if (!school || !cls) return c.json({ error: "bad_request" }, 400);
+  const tt = await fetchFriendTimetable(c.env.OPENSTUDENT_URL, school, cls, c.req.query("week") || undefined, c.req.query("groups") || undefined);
+  return c.json(tt, 200, { "cache-control": "private, max-age=300" });
 });
 
 app.get("/me", async (c) => {

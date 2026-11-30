@@ -1,6 +1,7 @@
 import type { Absence, Day, Finance, Project, ProjectChoice, Subject } from "../worker/parse";
 import type { LunchDay, Menu } from "../worker/strava";
 import type { Crowd } from "../worker/menza";
+import type { FriendSchool, FriendTimetable } from "../worker/friends";
 import type { TestItem, TestKind } from "../shared/tests";
 
 export type TimetableDay = Day;
@@ -71,6 +72,17 @@ export const api = {
   order: (date: string, veta: string | null) =>
     call<CanteenResponse>("/canteen/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, veta }) }),
   finance: () => call<Finance>("/finance", { cache: "no-store" }),
+  /** Rozvrhy kámošů: schools from OpenŠtudent whose class timetable can be followed (empty when not configured). */
+  friendsSchools: () => call<{ schools: FriendSchool[] }>("/friends/schools"),
+  /** The groups used in a class, for the optional "jen moje skupiny" filter. */
+  friendsGroups: (school: string, cls: string) =>
+    call<{ groups: string[] }>(`/friends/groups?school=${encodeURIComponent(school)}&class=${encodeURIComponent(cls)}`),
+  /** One followed class's week. `groups` is a comma-separated list, when filtering. */
+  friendsTimetable: (school: string, cls: string, week?: string, groups?: string) =>
+    call<FriendTimetable>(
+      `/friends/timetable?school=${encodeURIComponent(school)}&class=${encodeURIComponent(cls)}` +
+        `${week ? `&week=${week}` : ""}${groups ? `&groups=${encodeURIComponent(groups)}` : ""}`,
+    ),
   projects: (election?: string) => call<ProjectsResponse>(`/projects${election ? `?election=${election}` : ""}`),
   stravaConnect: (jmeno: string, heslo: string) => post("/strava", { jmeno, heslo }),
   stravaDisconnect: () => post("/strava/disconnect", {}),

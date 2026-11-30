@@ -4,3 +4,5 @@ VAPID_PRIVATE_JWK=
 INGEST_TOKEN=
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
+# OpenŠtudent base URL for "Rozvrhy kámošů" (e.g. http://localhost:5180 in dev). Without it the Kámoši screen stays empty.
+OPENSTUDENT_URL=

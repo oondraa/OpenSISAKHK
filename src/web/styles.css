@@ -235,6 +235,7 @@ p { margin: 0; }
 .tile-teachers, .tint-teachers { --tint: #30b0c7; }
 .tile-tests, .tint-tests { --tint: var(--purple); }
 .tile-trips, .tint-trips { --tint: #34aadc; }
+.tile-friends, .tint-friends { --tint: #ff9f0a; }
 .tint-timetable { --tint: var(--ember); }
 .tile-settings, .tint-settings { --tint: var(--graphite); }
 /* Settings: a slim full-width bar under the grid, nobody needs it at a glance. */
@@ -1442,3 +1443,22 @@ img.sq-icon { background: #fff; }
 .sq-delay.ok { color: var(--green); background: color-mix(in srgb, var(--green) 15%, transparent); }
 .sq-delay.slight { color: var(--orange); background: color-mix(in srgb, var(--orange) 16%, transparent); }
 .sq-delay.late { color: var(--red); background: color-mix(in srgb, var(--red) 15%, transparent); }
+
+/* ---------- Rozvrhy kámošů (Friends.tsx) ---------- */
+.friend-logo { flex: none; display: inline-grid; place-items: center; border-radius: 9px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.friend-logo img { max-width: 86%; max-height: 80%; object-fit: contain; }
+.friend-logo.text { background: var(--fill); box-shadow: none; font-family: var(--num); font-weight: 700; font-size: 0.8125rem; color: var(--text-2); }
+.friend-sub { font-size: 0.8125rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.screen-actions { margin-top: auto; padding: 16px; }
+.screen-actions .row-button { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); min-height: 50px; }
+
+.search-field { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 0 12px; height: 40px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.search-field .icon { stroke: var(--text-3); flex: none; }
+.search-field input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; background: transparent; border: 0; color: var(--text); }
+.search-field input:focus { outline: none; }
+
+.class-grid.wide { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); padding: 0 16px; }
+.class-grid button.taken { opacity: 0.4; }
+.big-chips { gap: 8px; padding: 4px 0 12px; }
+.chip.big.on { background: var(--accent); color: var(--on-accent); }

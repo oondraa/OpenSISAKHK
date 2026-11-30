@@ -12,6 +12,7 @@ import { Absence } from "./Absence";
 import { Projects } from "./Projects";
 import { Lunch } from "./Lunch";
 import { Finance } from "./Finance";
+import { Friends } from "./Friends";
 import { More } from "./More";
 // SideQuesty carry a map library and the bus timetables: loaded only when opened.
 const Trips = lazy(() => import("./Trips").then((m) => ({ default: m.Trips })));
@@ -167,6 +168,7 @@ export function App() {
           <Trips onError={onError} />
         </Suspense>
       )}
+      {t === "friends" && <Friends onError={onError} />}
       {t === "more" && <More items={tabOrder().slice(TAB_SLOTS)} onOpen={setTab} />}
       {t === "settings" && (
         <Settings

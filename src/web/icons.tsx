@@ -39,6 +39,15 @@ export const TeacherIcon = ({ size }: { size?: number }) => (
   </Icon>
 );
 
+/** Two people: friends' and siblings' classes you follow. */
+export const UsersIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <circle cx="8.5" cy="7.5" r="3" />
+    <path d="M2.5 20.5a6 6 0 0 1 12 0" />
+    <path d="M15.5 5a3 3 0 0 1 0 6M17 20.5a6 6 0 0 0-3-5.2" />
+  </Icon>
+);
+
 /** A clipboard with a tick: tests and written exams. */
 export const TestIcon = ({ size }: { size?: number }) => (
   <Icon size={size}>
@@ -180,6 +189,7 @@ export const TAB_ICONS: Record<Tab, ReactNode> = {
   projects: <ProjectIcon />,
   finance: <WalletIcon />,
   trips: <RouteIcon />,
+  friends: <UsersIcon />,
   settings: <GearIcon />,
   more: <MoreIcon />,
 };
