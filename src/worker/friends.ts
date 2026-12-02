@@ -1,4 +1,5 @@
 import type { Day, Lesson } from "./parse";
+import { upstream } from "./upstream";
 
 // Rozvrhy kámošů: a read-only window on another Hradec school's class timetable, for friends and siblings. The data
 // is OpenŠtudent's (a sibling project) public API; this module is only a cached proxy in front of it, with the same
@@ -60,7 +61,7 @@ async function cachedJson(base: string, path: string): Promise<unknown> {
   if (hit) body = await hit.text();
   else {
     try {
-      const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      const res = await upstream(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
       // 404 carries a real answer here (bad_school / bad_class), so keep its body too.
       body = res.ok || res.status === 404 ? await res.text() : "";
     } catch {

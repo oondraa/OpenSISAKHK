@@ -1,3 +1,4 @@
+import { upstream } from "./upstream";
 // How busy the canteen will be: a forecast from OpenŠtudent (a sibling project), computed once a day from the public
 // timetables of the Hradec schools that eat at Jídelna Hradecká, followed by a queue simulation. Not a live count:
 // nobody publishes one. The menu in that file is ignored, the Obědy screen reads it from Strava itself.
@@ -101,7 +102,7 @@ export async function fetchCrowd(source: string | undefined, today: string): Pro
   if (hit) body = await hit.text();
   else {
     try {
-      const res = await fetch(source, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      const res = await upstream(source, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
       // A day without data (weekend, holidays) is an answer too: cached as "nothing" for the full hour.
       body = res.ok ? await res.text() : res.status === 404 ? "null" : "";
     } catch {

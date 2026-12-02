@@ -5,6 +5,9 @@
   "account_id": "43b0670039d0868f68ab4dd61e923ae3",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
+  // OpenŠtudent (OPENSTUDENT_URL, MENZA_URL) is another Worker on this account: a plain fetch to its workers.dev URL
+  // is refused (error 1042), so it's called through this service binding (src/worker/upstream.ts).
+  "services": [{ "binding": "OPENSTUDENT", "service": "openstudent" }],
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
@@ -25,6 +28,10 @@
   ],
   // Watch the public school timetable for rewrites (SIS reshuffles it late at night).
   "triggers": { "crons": ["*/5 * * * *"] },
-  "vars": { "GITHUB_REPO": "oondraa/OpenSISAKHK" },
+  "vars": {
+    "GITHUB_REPO": "oondraa/OpenSISAKHK",
+    // OpenŠtudent's canteen queue forecast (menza.ts), fetched through the OPENSTUDENT service binding.
+    "MENZA_URL": "https://openstudent.opensisakhk.workers.dev/api/menza/jidelna-hradecka.json"
+  },
   "observability": { "enabled": true }
 }

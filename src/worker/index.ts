@@ -9,6 +9,7 @@ import { isPushEndpoint, sendPush } from "./push";
 import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, type TestKind } from "../shared/tests";
 import { iredoDelays, mhdDepartures } from "./live";
 import { fetchCrowd } from "./menza";
+import { setOpenStudent } from "./upstream";
 import { fetchFriendSchools, fetchFriendGroups, fetchFriendTimetable } from "./friends";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
 
@@ -33,6 +34,8 @@ type Bindings = {
   MENZA_URL?: string;
   /** OpenŠtudent's base URL for "Rozvrhy kámošů" (optional; without it the Kámoši screen stays empty/hidden). */
   OPENSTUDENT_URL?: string;
+  /** Service binding to the OpenŠtudent Worker: same-account workers.dev fetches are refused (upstream.ts). */
+  OPENSTUDENT?: Fetcher;
 };
 type Env = { Bindings: Bindings; Variables: { session: Session } };
 
@@ -44,6 +47,7 @@ const MAX_PUSH_DEVICES = 10;
 const app = new Hono<Env>().basePath("/api");
 
 app.use("*", async (c, next) => {
+  setOpenStudent(c.env.OPENSTUDENT);
   // CSRF on top of SameSite=Strict: no state change from another site's page, whatever the content type.
   if (c.req.method !== "GET" && c.req.method !== "HEAD") {
     const origin = c.req.header("origin");
