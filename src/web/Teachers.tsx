@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PERIODS } from "../shared/schoolOcr";
 import { PeriodStrip, autoPeriod, lastPeriodOf, schoolStartDay, useSchoolWeek } from "./Rooms";
 import { teachersAt } from "./whoTeaches";
+import { teacherMatches, teacherName } from "./teacherNames";
 import { Empty, LargeHeader, Section, SkeletonList, DayStrip } from "./ui";
 import { longDate, minutes, mondayOf, todayPrague, weekdayIndex } from "./time";
 import { useNow } from "./hooks";
@@ -21,8 +22,8 @@ export function Teachers({ onError }: { onError: (e: unknown) => boolean }) {
   const period = Math.min(picked ?? autoPeriod(day, live, now), last);
   const [start, end] = PERIODS[period];
   const isNow = live && minutes(start) <= now && now < minutes(end);
-  const q = query.trim().toUpperCase();
-  const match = (t: { teacher: string }) => !q || t.teacher.toUpperCase().includes(q);
+  const q = query.trim();
+  const match = (t: { teacher: string }) => teacherMatches(t.teacher, q);
   const all = teachersAt(day, period);
   const teaching = all.teaching.filter(match);
   const free = all.free.filter(match);
@@ -54,15 +55,15 @@ export function Teachers({ onError }: { onError: (e: unknown) => boolean }) {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Zkratka učitele, třeba HU"
-                autoCapitalize="characters"
+                placeholder="Zkratka nebo jméno, třeba HU"
+                autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
                 aria-label="Hledat učitele"
               />
             </label>
             {!teaching.length && !free.length ? (
-              <Empty icon={<TeacherIcon size={40} />} title="Nikdo takový" text={`Tento den neučí nikdo se zkratkou ${q}.`} />
+              <Empty icon={<TeacherIcon size={40} />} title="Nikdo takový" text={`Tento den neučí nikdo, kdo odpovídá „${q}“.`} />
             ) : (
               <>
                 {teaching.length > 0 && (
@@ -71,6 +72,7 @@ export function Teachers({ onError }: { onError: (e: unknown) => boolean }) {
                       <div key={t.teacher} className="row teacher-row">
                         <span className="room-name">{t.teacher}</span>
                         <span className="teacher-what">
+                          {teacherName(t.teacher) && <small className="teacher-name">{teacherName(t.teacher)}</small>}
                           {t.subject}
                           <small>{t.classes.join(", ")}</small>
                         </span>
@@ -86,8 +88,11 @@ export function Teachers({ onError }: { onError: (e: unknown) => boolean }) {
                     footer="Podle veřejného rozvrhu školy: kdo v té hodině neučí, nemusí být ve škole. Suplování se tu objeví, až ho škola zanese do rozvrhu."
                   >
                     {free.map((t) => (
-                      <div key={t.teacher} className="row room-row">
-                        <span className="room-name">{t.teacher}</span>
+                      <div key={t.teacher} className="row room-row" title={teacherName(t.teacher)}>
+                        <span className="teacher-free">
+                          <span className="room-name">{t.teacher}</span>
+                          {teacherName(t.teacher) && <small>{teacherName(t.teacher)}</small>}
+                        </span>
                         <span className={`pill-status ${t.next === null ? "done past" : "free"}`}>
                           {t.next === null ? "dnes už neučí" : `učí od ${PERIODS[t.next][0]}`}
                         </span>

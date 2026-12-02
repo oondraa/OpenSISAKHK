@@ -641,6 +641,9 @@ button.tt-row:active { background-color: var(--fill); transition-duration: 0ms; 
 .teacher-row { display: grid; grid-template-columns: 3rem 1fr auto; gap: 12px; min-height: 56px; }
 .teacher-what { display: flex; flex-direction: column; min-width: 0; font-weight: 600; }
 .teacher-what small { font-size: 0.8125rem; font-weight: 500; color: var(--text-2); }
+.teacher-what .teacher-name { color: var(--text); font-weight: 500; }
+.teacher-free { display: flex; flex-direction: column; min-width: 0; }
+.teacher-free small { font-size: 0.8125rem; font-weight: 500; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill-status.changed { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ---------- Grades ---------- */
