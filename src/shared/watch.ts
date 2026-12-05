@@ -114,3 +114,24 @@ export function timetableMessage(changes: TimetableChange[], today: string) {
     .map(([date, cs]) => `${date === today ? "Dnes" : day(date)}: ${cs.sort((a, b) => toMin(a.start) - toMin(b.start)).map(item).join(", ")}`);
   return { title: "Změna rozvrhu", body: lines.join("\n"), tag: "timetable", url: "/?tab=timetable" };
 }
+
+/**
+ * Kámoši: a followed class's timetable changed (scripts/friends-watch.ts). Same lines as the own timetable, each day
+ * followed by when the class now ends, which is what a friend waiting outside actually wants to know.
+ */
+export function friendMessage(label: string, changes: TimetableChange[], days: Day[], today: string) {
+  const toMin = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
+  const byDate = new Map<string, TimetableChange[]>();
+  for (const c of changes) byDate.set(c.date, [...(byDate.get(c.date) ?? []), c]);
+  const item = (c: TimetableChange) => (c.lesson ? `${c.start} ${[c.lesson.subject, c.lesson.room].filter(Boolean).join(" · ")}` : `${c.start} odpadá`);
+  const ends = (date: string) => {
+    const held = days.find((d) => d.date === date)?.lessons.filter((l) => !l.cancelled) ?? [];
+    if (!held.length) return " → volno";
+    const last = held.reduce((a, b) => (toMin(b.end) > toMin(a.end) ? b : a));
+    return ` → končí ${last.end}`;
+  };
+  const lines = [...byDate]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, cs]) => `${date === today ? "Dnes" : day(date)}: ${cs.sort((a, b) => toMin(a.start) - toMin(b.start)).map(item).join(", ")}${ends(date)}`);
+  return { title: label, body: lines.slice(0, 5).join("\n"), tag: `friends:${label}`, url: "/?tab=friends" };
+}

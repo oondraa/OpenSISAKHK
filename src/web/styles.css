@@ -450,6 +450,9 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .tt-free.past { color: var(--text-3); }
 .tt-free.now { color: var(--accent-text); }
 .tt-free.now::before { content: ""; align-self: center; width: 6px; height: 6px; margin-left: -14px; border-radius: 3px; background: var(--accent); }
+.tt-free.tt-together { flex-wrap: wrap; row-gap: 2px; margin-top: 6px; color: var(--text); }
+.tt-free.tt-together small { flex-basis: 100%; }
+.tt-free.tt-together.past { color: var(--text-3); }
 /* A changed row is a button: the tag carries a chevron, and the row opens to what was there before. */
 button.tt-row { width: 100%; text-align: left; }
 button.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
@@ -1465,3 +1468,10 @@ img.sq-icon { background: #fff; }
 .class-grid button.taken { opacity: 0.4; }
 .big-chips { gap: 8px; padding: 4px 0 12px; }
 .chip.big.on { background: var(--accent); color: var(--on-accent); }
+
+/* Kámoši: "Kam po škole" counts as bars; the row you picked is marked. */
+.after-row { text-align: left; }
+.after-row.on .row-title { font-weight: 600; color: var(--accent-text); }
+.after-row.on .row-title::after { content: " ✓"; }
+.after-bar { display: block; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.after-bar > span { display: block; height: 100%; border-radius: 2px; background: #ff9f0a; transition: width 0.4s ease; }

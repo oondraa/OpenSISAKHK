@@ -62,6 +62,25 @@ if (import.meta.env.DEV) {
         });
         return json({ connected: true, balance: 312, days });
       }
+      // Kámoši: a couple of schools, and their real timetables from OpenŠtudent's public endpoint (it allows CORS).
+      if (url.includes("/api/friends/schools"))
+        return json({
+          schools: [
+            { id: "gjkt", nick: "GJKT", name: "Gymnázium J. K. Tyla", level: "SŠ", logo: null, classes: ["1.A", "1.B", "2.A"] },
+            { id: "zs-sever", nick: "ZŠ Sever", name: "ZŠ Sever", level: "ZŠ", logo: null, classes: ["6.A", "7.A", "8.A", "9.A"] },
+          ],
+        });
+      if (url.includes("/api/friends/groups")) return json({ groups: [] });
+      if (url.includes("/api/friends/follows")) return json({ follows: [] });
+      if (url.includes("/api/friends/timetable")) {
+        const q = new URL(url, location.href).searchParams;
+        const week = q.get("week") ?? "";
+        return real(`https://openstudent.opensisakhk.workers.dev/api/public/timetable/${q.get("school")}/${encodeURIComponent(q.get("class") ?? "")}?week=${week}`);
+      }
+      if (url.includes("/api/after-school")) {
+        if (init?.method === "POST") return json({ ok: true });
+        return json({ date: today, mine: null, counts: { futurum: 45, aupark: 12, domu: 30, sport: 4 } });
+      }
       return new Response(JSON.stringify({ error: "mock" }), { status: 503, headers: { "content-type": "application/json" } });
     };
   }

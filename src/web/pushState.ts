@@ -18,14 +18,20 @@ export async function currentSubscription() {
 export const enabledHere = () => cache.get<boolean>(HERE) === true;
 export const markEnabledHere = () => cache.set(HERE, true);
 
-/** Subscribes this device (reusing a live subscription) and stores the login for the background checks. */
-export async function enableNotifications(): Promise<"on" | "denied"> {
+/** Subscribes this device (reusing a live subscription) without storing the login: enough for Kámoši notifications. */
+export async function subscribeDevice(): Promise<"on" | "denied"> {
   const reg = await navigator.serviceWorker.ready;
   if ((await Notification.requestPermission()) !== "granted") return "denied";
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes((await api.pushKey()).key) }));
   await api.pushSubscribe(sub.toJSON());
+  return "on";
+}
+
+/** Subscribes this device (reusing a live subscription) and stores the login for the background checks. */
+export async function enableNotifications(): Promise<"on" | "denied"> {
+  if ((await subscribeDevice()) === "denied") return "denied";
   await api.watch(true);
   cache.set(HERE, true);
   return "on";

@@ -83,6 +83,12 @@ export const api = {
       `/friends/timetable?school=${encodeURIComponent(school)}&class=${encodeURIComponent(cls)}` +
         `${week ? `&week=${week}` : ""}${groups ? `&groups=${encodeURIComponent(groups)}` : ""}`,
     ),
+  /** Followed classes with the notification bell on (stored on the server, see scripts/friends-watch.ts). */
+  friendsFollows: () => call<{ follows: { school: string; cls: string }[] }>("/friends/follows", { cache: "no-store" }),
+  friendsFollow: (f: { school: string; cls: string; groups: string; label: string; on: boolean }) => post("/friends/follow", f),
+  /** "Kam po škole": today's counts per place (only from a few people up) and your own pick. */
+  afterSchool: () => call<{ date: string; mine: string | null; counts: Record<string, number> }>("/after-school", { cache: "no-store" }),
+  setAfterSchool: (place: string | null) => post("/after-school", { place }),
   projects: (election?: string) => call<ProjectsResponse>(`/projects${election ? `?election=${election}` : ""}`),
   stravaConnect: (jmeno: string, heslo: string) => post("/strava", { jmeno, heslo }),
   stravaDisconnect: () => post("/strava/disconnect", {}),

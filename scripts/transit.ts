@@ -17,7 +17,9 @@ import { Readable } from "node:stream";
 import type { TransitData, Vehicle } from "../src/shared/transit";
 
 const FEED = "https://spojenka.d3s.mff.cuni.cz/api/data/timetable/gtfs";
-const MHD = "A173"; // Dopravní podnik města Hradce Králové, a.s.
+// Dopravní podnik města Hradce Králové, a.s. The feed's agency ids are just positions (A173 became A196 in Dec 2026),
+// so DPMHK is found by its IČO / website in agency.txt.
+const isMhdAgency = (a: Record<string, string>) => /25267213/.test(Object.values(a).join(" ")) || /dpmhk\.cz/i.test(a.agency_url ?? "");
 /** The city with a margin, the same as the walking network (scripts/walk.ts). */
 const AREA = { s: 50.155, w: 15.74, n: 50.26, e: 15.93 };
 const inArea = (lat: number, lon: number) => lat >= AREA.s && lat <= AREA.n && lon >= AREA.w && lon <= AREA.e;
@@ -158,6 +160,9 @@ async function main() {
 
   // Routes. City lines: the public number is in the long name ("MHD HRADEC KRÁLOVÉ linka: 11R …"), the short name
   // is the licence number (615311). Trains: each train has its own number ("Os 5180"), so a train is its own route.
+  let MHD = "";
+  for await (const a of rows(zip, entries, "agency.txt")) if (isMhdAgency(a)) MHD = a.agency_id;
+  if (!MHD) throw new Error("DPMHK not found in agency.txt");
   const routeRows = new Map<string, { line: string; kind: Vehicle; cis: number }>();
   const usedRoutes = new Set([...trips.values()].map((t) => t.route));
   for await (const r of rows(zip, entries, "routes.txt")) {

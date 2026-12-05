@@ -3,32 +3,23 @@ import { api, cache } from "./api";
 import type { FriendLesson, FriendSchool, FriendTimetable } from "../worker/friends";
 import type { Lesson } from "../worker/parse";
 import { dayItems, held } from "./Timetable";
-import { Chevron, DayPager, DayStrip, Empty, LargeHeader, SkeletonList } from "./ui";
+import { Chevron, DayPager, DayStrip, Empty, LargeHeader, Section, SkeletonList, Switch } from "./ui";
+import { pushSupported, subscribeDevice } from "./pushState";
+import { WATCHED_KEY, loadWatched, useFriendWeeks, type Watch } from "./friendsData";
+import { hhmm as clock, together } from "../shared/together";
+import type { TimetableResponse } from "./api";
+import { AFTER_SCHOOL_PLACES, AFTER_SCHOOL_MIN } from "../shared/afterSchool";
 import { useCachedFetch } from "./useFetch";
 import { useBack } from "./layer";
 import { useNow } from "./hooks";
-import { WEEKDAYS, addDays, longDate, minutes, mondayOf, todayPrague, weekdayIndex } from "./time";
+import { WEEKDAYS, addDays, defaultSchoolDay, longDate, minutes, mondayOf, todayPrague, weekdayIndex } from "./time";
 import { CalendarOffIcon, SearchIcon, UsersIcon } from "./icons";
 
 // Rozvrhy kámošů: follow another Hradec school's class — a friend's or a sibling's — read-only. The data comes from
 // OpenŠtudent through /api/friends/* (a cached proxy, see worker/friends.ts). The followed classes live only on this
-// device (localStorage), like the home/tab order: nothing about who you watch is sent anywhere. Notifications about
-// when a class ends or a lesson drops are a separate step that needs OpenŠtudent's Worker deployed; this screen is
-// the viewing half.
+// device (localStorage), like the home/tab order. Only a class whose bell is switched on is sent to the server
+// (/api/friends/follow), so scripts/friends-watch.ts can push when its timetable changes.
 
-/** One followed class, as stored on the device. */
-interface Watch {
-  school: string;
-  cls: string;
-  /** School's short name and logo, kept so the list shows them without re-fetching /schools. */
-  nick: string;
-  logo: string | null;
-  /** Empty/absent = whole class; otherwise only these groups. */
-  groups?: string[];
-}
-
-const KEY = "friends:watched";
-const loadWatched = (): Watch[] => cache.get<Watch[]>(KEY) ?? [];
 const sameWatch = (a: Watch, b: Pick<Watch, "school" | "cls">) => a.school === b.school && a.cls === b.cls;
 
 /** School logo on a white tile (logos are drawn for white), or the school's initials when it has none. */
@@ -52,16 +43,31 @@ export function Friends({ onError }: { onError: (e: unknown) => boolean }) {
   // null = the list; "add" = the picker; otherwise the followed class we're looking at.
   const [view, setView] = useState<Watch | "add" | null>(null);
   const schools = useCachedFetch<{ schools: FriendSchool[] }>("friends-schools", api.friendsSchools, onError);
+  const follows = useCachedFetch<{ follows: { school: string; cls: string }[] }>("friends-follows", api.friendsFollows, () => true);
+  const [followOverride, setFollowOverride] = useState<Record<string, boolean>>({});
+  const fkey = (w: Pick<Watch, "school" | "cls">) => `${w.school}:${w.cls}`;
+  const following = (w: Watch) => followOverride[fkey(w)] ?? (follows.data?.follows ?? []).some((f) => sameWatch(w, f));
+  const setFollowing = async (w: Watch, on: boolean) => {
+    setFollowOverride((o) => ({ ...o, [fkey(w)]: on }));
+    try {
+      await api.friendsFollow({ school: w.school, cls: w.cls, groups: (w.groups ?? []).join(","), label: `${w.nick} · ${w.cls}`, on });
+      cache.set("friends-follows", null);
+    } catch (e) {
+      setFollowOverride((o) => ({ ...o, [fkey(w)]: !on }));
+      throw e;
+    }
+  };
 
   const save = (next: Watch[]) => {
     setWatched(next);
-    cache.set(KEY, next);
+    cache.set(WATCHED_KEY, next);
   };
   const add = (w: Watch) => {
     save(watched.some((x) => sameWatch(x, w)) ? watched : [...watched, w]);
     setView(null);
   };
-  const remove = (w: Pick<Watch, "school" | "cls">) => {
+  const remove = (w: Watch) => {
+    if (following(w)) setFollowing(w, false).catch(onError);
     save(watched.filter((x) => !sameWatch(x, w)));
     setView(null);
   };
@@ -71,7 +77,17 @@ export function Friends({ onError }: { onError: (e: unknown) => boolean }) {
   const unavailable = !schools.loading && list.length === 0 && watched.length === 0;
 
   if (view === "add") return <AddFlow schools={list} loading={schools.loading} existing={watched} onAdd={add} onClose={() => setView(null)} />;
-  if (view) return <ClassWeek watch={view} onError={onError} onRemove={() => remove(view)} onBack={() => setView(null)} />;
+  if (view)
+    return (
+      <ClassWeek
+        watch={view}
+        onError={onError}
+        following={following(view)}
+        onFollow={(on) => setFollowing(view, on)}
+        onRemove={() => remove(view)}
+        onBack={() => setView(null)}
+      />
+    );
 
   return (
     <div className="screen">
@@ -82,12 +98,16 @@ export function Friends({ onError }: { onError: (e: unknown) => boolean }) {
         ) : watched.length === 0 ? (
           <Empty icon={<UsersIcon size={40} />} title="Žádná sledovaná třída" text="Přidej si třídu kámoše nebo sourozence z jiné hradecké školy a uvidíš její rozvrh." />
         ) : (
-          <div className="list">
-            {watched.map((w) => (
-              <WatchRow key={`${w.school}:${w.cls}`} watch={w} onOpen={() => setView(w)} onError={onError} />
-            ))}
-          </div>
+          <>
+            <div className="list">
+              {watched.map((w) => (
+                <WatchRow key={`${w.school}:${w.cls}`} watch={w} onOpen={() => setView(w)} onError={onError} />
+              ))}
+            </div>
+            <TogetherWeek key={watched.length} />
+          </>
         )}
+        {!unavailable && <AfterSchool onError={onError} />}
       </div>
       {!unavailable && (
         <div className="screen-actions">
@@ -119,6 +139,89 @@ function WatchRow({ watch, onOpen, onError }: { watch: Watch; onOpen: () => void
       </span>
       <Chevron />
     </button>
+  );
+}
+
+/** "Kdy máme všichni volno": for each day of this school week, from when you and every followed class are out. */
+function TogetherWeek() {
+  const today = todayPrague();
+  const monday = mondayOf(defaultSchoolDay());
+  const own = useCachedFetch<TimetableResponse>(`timetable:${monday}`, () => api.timetable(monday), () => true);
+  const friends = useFriendWeeks(monday).filter((f) => f.days);
+  const ownDays = own.data?.week === monday ? own.data.days : null;
+  if (!ownDays || !friends.length) return null;
+  const rows = [0, 1, 2, 3, 4]
+    .map((i) => addDays(monday, i))
+    .filter((date) => date >= today)
+    .map((date) => {
+      const t = together([
+        { label: "Ty", lessons: ownDays.find((d) => d.date === date)?.lessons ?? [] },
+        ...friends.map((f) => ({ label: f.label, lessons: f.days!.find((d) => d.date === date)?.lessons ?? [] })),
+      ]);
+      return { date, t };
+    });
+  if (!rows.length) return null;
+  return (
+    <Section title="Kdy máme všichni volno" footer="Spočítané z tvého rozvrhu a rozvrhů sledovaných tříd.">
+      {rows.map(({ date, t }) => (
+        <div key={date} className="row">
+          <span className="row-main">
+            <span className="row-title">
+              {date === today ? "Dnes" : `${WEEKDAYS[weekdayIndex(date)]} ${Number(date.slice(8))}. ${Number(date.slice(5, 7))}.`}
+            </span>
+            {t.gaps.length > 0 && <span className="friend-sub">Spolu i {t.gaps.map((g) => `${clock(g.start)}–${clock(g.end)}`).join(", ")}</span>}
+          </span>
+          <span className="row-value">{t.after === null ? "celý den" : `od ${clock(t.after)}`}</span>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+/** "Kam po škole": pick where you're heading today (optional, today only) and see how many others go where. */
+function AfterSchool({ onError }: { onError: (e: unknown) => boolean }) {
+  const { data } = useCachedFetch("after-school", api.afterSchool, () => true);
+  const [mine, setMine] = useState<string | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const fresh = data?.date === todayPrague() ? data : null;
+  const picked = mine !== undefined ? mine : (fresh?.mine ?? null);
+  const counts = { ...(fresh?.counts ?? {}) };
+  // Your own pick counts at once, even before the server's (rounded, thresholded) numbers catch up.
+  const max = Math.max(AFTER_SCHOOL_MIN, ...Object.values(counts));
+  const pick = async (id: string) => {
+    const next = picked === id ? null : id;
+    setBusy(true);
+    setMine(next);
+    try {
+      await api.setAfterSchool(next);
+    } catch (e) {
+      setMine(picked);
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section
+      title="Kam po škole"
+      footer={`Dobrovolné a jen na dnešek. Ostatní vidí jen počty, a to až od ${AFTER_SCHOOL_MIN} lidí. Kdo kam jde, se nikde neukazuje.`}
+    >
+      {AFTER_SCHOOL_PLACES.map((p) => {
+        const n = counts[p.id] ?? 0;
+        const on = picked === p.id;
+        return (
+          <button key={p.id} className={`row after-row ${on ? "on" : ""}`} disabled={busy} aria-pressed={on} onClick={() => pick(p.id)}>
+            <span className="row-main">
+              <span className="row-title">{p.label}</span>
+              <span className="after-bar" aria-hidden="true">
+                <span style={{ width: `${(n / max) * 100}%` }} />
+              </span>
+            </span>
+            <span className="row-value">{n ? `${n >= 20 ? "~" : ""}${n} ${n < 5 ? "lidi" : "lidí"}` : on ? "ty" : ""}</span>
+          </button>
+        );
+      })}
+    </Section>
   );
 }
 
@@ -253,7 +356,14 @@ function AddFlow({ schools, loading, existing, onAdd, onClose }: {
 }
 
 /** The followed class's week, swipeable by day, with a remove button. */
-function ClassWeek({ watch, onError, onRemove, onBack }: { watch: Watch; onError: (e: unknown) => boolean; onRemove: () => void; onBack: () => void }) {
+function ClassWeek({ watch, onError, following, onFollow, onRemove, onBack }: {
+  watch: Watch;
+  onError: (e: unknown) => boolean;
+  following: boolean;
+  onFollow: (on: boolean) => Promise<void>;
+  onRemove: () => void;
+  onBack: () => void;
+}) {
   const [selected, setSelected] = useState(() => todayPrague());
   const monday = mondayOf(selected);
   const today = todayPrague();
@@ -278,11 +388,47 @@ function ClassWeek({ watch, onError, onRemove, onBack }: { watch: Watch; onError
         })}
       </DayPager>
       <div className="screen-actions">
+        <FollowBell following={following} onFollow={onFollow} onError={onError} />
         <button className="row row-button destructive" onClick={onRemove}>
           Přestat sledovat
         </button>
       </div>
     </div>
+  );
+}
+
+/** "Upozornit na změny": a push when this class's timetable changes (scripts/friends-watch.ts). Subscribes the
+ * device for push if it isn't yet, without storing the SIS login (that's only for the own grades/absence checks). */
+function FollowBell({ following, onFollow, onError }: { following: boolean; onFollow: (on: boolean) => Promise<void>; onError: (e: unknown) => boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const supported = pushSupported();
+  const toggle = async (on: boolean) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (on && (await subscribeDevice()) === "denied") return setMsg("Notifikace jsou v prohlížeči zakázané. Povol je v nastavení prohlížeče.");
+      await onFollow(on);
+    } catch (e) {
+      onError(e);
+      setMsg((e as Error)?.message === "too_many" ? "Upozornění můžeš mít nejvýš u 10 tříd." : "Nepodařilo se to změnit.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section
+      footer={
+        !supported
+          ? "Tenhle prohlížeč push notifikace nepodporuje."
+          : (msg ?? "Přijde ti zpráva, když jim odpadne nebo přibude hodina, i s tím, kdy teď končí. Kvůli tomu se tahle třída uloží na server.")
+      }
+    >
+      <div className="row">
+        <span className="row-title">Upozornit na změny</span>
+        <Switch label="Upozornit na změny rozvrhu téhle třídy" checked={following} disabled={busy || !supported} onChange={toggle} />
+      </div>
+    </Section>
   );
 }
 

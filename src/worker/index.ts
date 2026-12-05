@@ -11,6 +11,7 @@ import { iredoDelays, mhdDepartures } from "./live";
 import { fetchCrowd } from "./menza";
 import { setOpenStudent } from "./upstream";
 import { fetchFriendSchools, fetchFriendGroups, fetchFriendTimetable } from "./friends";
+import { isAfterSchoolPlace, publicCounts } from "../shared/afterSchool";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
 
 type Bindings = {
@@ -261,6 +262,62 @@ internal.post("/watchers", async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * Kámoši notifications (scripts/friends-watch.ts): every followed class once, with what was seen of it last time and
+ * the push subscriptions of everyone following it, plus OpenŠtudent's school version hashes from the last run.
+ */
+internal.get("/friends", async (c) => {
+  const [rows, seenRows, versionRows] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT f.school, f.cls, f.groups, f.label, s.endpoint, s.p256dh, s.auth FROM friend_follows f
+       JOIN push_subscriptions s ON s.user_id = f.user_id WHERE s.p256dh IS NOT NULL`,
+    ).all<{ school: string; cls: string; groups: string; label: string; endpoint: string; p256dh: string; auth: string }>(),
+    c.env.DB.prepare("SELECT school, cls, groups, seen FROM friend_seen").all<{ school: string; cls: string; groups: string; seen: string }>(),
+    c.env.DB.prepare("SELECT school, hash FROM friend_versions").all<{ school: string; hash: string }>(),
+  ]);
+  const key = (r: { school: string; cls: string; groups: string }) => `${r.school}\n${r.cls}\n${r.groups}`;
+  const seen = new Map(seenRows.results.map((r) => [key(r), JSON.parse(r.seen) as unknown]));
+  const classes = new Map<string, { school: string; cls: string; groups: string; seen: unknown; targets: { label: string; endpoint: string; p256dh: string; auth: string }[] }>();
+  for (const r of rows.results) {
+    const k = key(r);
+    let cl = classes.get(k);
+    if (!cl) classes.set(k, (cl = { school: r.school, cls: r.cls, groups: r.groups, seen: seen.get(k) ?? null, targets: [] }));
+    cl.targets.push({ label: r.label, endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth });
+  }
+  return c.json({ classes: [...classes.values()], versions: Object.fromEntries(versionRows.results.map((r) => [r.school, r.hash])) });
+});
+
+internal.post("/friends", async (c) => {
+  const { seen, versions, gone } = await c.req.json<{
+    seen?: { school: string; cls: string; groups: string; seen: unknown }[];
+    versions?: Record<string, string>;
+    gone?: string[];
+  }>();
+  const now = Date.now();
+  const writes = [
+    ...(seen ?? []).map((s) =>
+      c.env.DB.prepare("INSERT OR REPLACE INTO friend_seen (school, cls, groups, seen, checked) VALUES (?, ?, ?, ?, ?)").bind(
+        s.school,
+        s.cls,
+        s.groups,
+        JSON.stringify(s.seen),
+        now,
+      ),
+    ),
+    ...Object.entries(versions ?? {}).map(([school, hash]) =>
+      c.env.DB.prepare("INSERT OR REPLACE INTO friend_versions (school, hash) VALUES (?, ?)").bind(school, hash),
+    ),
+    // Classes nobody follows any more: their memory goes too.
+    c.env.DB.prepare(
+      `DELETE FROM friend_seen WHERE NOT EXISTS (SELECT 1 FROM friend_follows f
+       WHERE f.school = friend_seen.school AND f.cls = friend_seen.cls AND f.groups = friend_seen.groups)`,
+    ),
+    ...(gone ?? []).map((e) => c.env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(e)),
+  ];
+  await c.env.DB.batch(writes);
+  return c.json({ ok: true });
+});
+
 app.route("/internal", internal);
 
 // ---------- authenticated ----------
@@ -298,6 +355,69 @@ app.get("/friends/timetable", async (c) => {
   if (!school || !cls) return c.json({ error: "bad_request" }, 400);
   const tt = await fetchFriendTimetable(c.env.OPENSTUDENT_URL, school, cls, c.req.query("week") || undefined, c.req.query("groups") || undefined);
   return c.json(tt, 200, { "cache-control": "private, max-age=300" });
+});
+
+// Kámoši notifications: which followed classes this student wants changes of (the bell in Friends.tsx). The
+// check itself is scripts/friends-watch.ts, through /internal/friends.
+const MAX_FRIEND_FOLLOWS = 10;
+app.get("/friends/follows", async (c) => {
+  const rows = await c.env.DB.prepare("SELECT school, cls FROM friend_follows WHERE user_id = ?")
+    .bind(c.get("session").userId)
+    .all<{ school: string; cls: string }>();
+  return c.json({ follows: rows.results }, 200, { "cache-control": "no-store" });
+});
+app.post("/friends/follow", async (c) => {
+  const body = await c.req.json<{ school?: unknown; cls?: unknown; groups?: unknown; label?: unknown; on?: unknown }>().catch(() => null);
+  const text = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v.trim() : null);
+  const school = text(body?.school, 40);
+  const cls = text(body?.cls, 20);
+  const groups = text(body?.groups ?? "", 200);
+  const label = text(body?.label, 80);
+  if (!school || !/^[a-z0-9_-]+$/i.test(school) || !cls || groups === null) return c.json({ error: "bad_request" }, 400);
+  const userId = c.get("session").userId;
+  if (body?.on !== true) {
+    await c.env.DB.prepare("DELETE FROM friend_follows WHERE user_id = ? AND school = ? AND cls = ?").bind(userId, school, cls).run();
+    return c.json({ ok: true });
+  }
+  if (!label) return c.json({ error: "bad_request" }, 400);
+  const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM friend_follows WHERE user_id = ? AND NOT (school = ? AND cls = ?)")
+    .bind(userId, school, cls)
+    .first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_FRIEND_FOLLOWS) return c.json({ error: "too_many" }, 400);
+  await c.env.DB.prepare(
+    `INSERT INTO friend_follows (user_id, school, cls, groups, label, created) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, school, cls) DO UPDATE SET groups = excluded.groups, label = excluded.label`,
+  )
+    .bind(userId, school, cls, groups, label, Date.now())
+    .run();
+  return c.json({ ok: true });
+});
+
+// "Kam po škole": where students say they're heading today, as counts only (src/shared/afterSchool.ts).
+app.get("/after-school", async (c) => {
+  const today = pragueToday();
+  const [rows, mine] = await Promise.all([
+    c.env.DB.prepare("SELECT place, COUNT(*) AS n FROM after_school WHERE date = ? GROUP BY place").bind(today).all<{ place: string; n: number }>(),
+    c.env.DB.prepare("SELECT place FROM after_school WHERE user_id = ? AND date = ?").bind(c.get("session").userId, today).first<{ place: string }>(),
+  ]);
+  return c.json({ date: today, mine: mine?.place ?? null, counts: publicCounts(rows.results) }, 200, { "cache-control": "no-store" });
+});
+app.post("/after-school", async (c) => {
+  const body = await c.req.json<{ place?: unknown }>().catch(() => null);
+  const place = body?.place ?? null;
+  if (place !== null && !isAfterSchoolPlace(place)) return c.json({ error: "bad_place" }, 400);
+  const today = pragueToday();
+  const userId = c.get("session").userId;
+  await c.env.DB.batch([
+    // Yesterday's plans are nobody's business today.
+    c.env.DB.prepare("DELETE FROM after_school WHERE date < ?").bind(today),
+    place
+      ? c.env.DB.prepare(
+          "INSERT INTO after_school (user_id, date, place, created) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, date) DO UPDATE SET place = excluded.place, created = excluded.created",
+        ).bind(userId, today, place, Date.now())
+      : c.env.DB.prepare("DELETE FROM after_school WHERE user_id = ? AND date = ?").bind(userId, today),
+  ]);
+  return c.json({ ok: true });
 });
 
 app.get("/me", async (c) => {

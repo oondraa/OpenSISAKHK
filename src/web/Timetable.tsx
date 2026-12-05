@@ -11,6 +11,8 @@ import { useCachedFetch } from "./useFetch";
 import { PERIODS } from "../shared/schoolOcr";
 import { useDesktop, useNow, useScrollToFocus } from "./hooks";
 import { CalendarOffIcon, SunIcon, UtensilsIcon } from "./icons";
+import { useFriendWeeks } from "./friendsData";
+import { hhmm as clock, together, type Together } from "../shared/together";
 
 /** Today until its last lesson is over, then the next school day: nobody opens the app to see what already was. */
 export function startDay(days: TimetableDay[] | undefined) {
@@ -67,6 +69,12 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
   const tests = testsFetch.data?.week === monday ? testsFetch.data.tests.filter((t) => !t.hidden) : [];
   // The week's earliest first period: a day starting later shows the periods it skips, so the days line up.
   const from = Math.min(...days.map(firstPeriod).filter((p): p is number => p !== null));
+  // "Kdy máme všichni volno": the classes followed in Kámoši next to this day. Nothing when nobody is followed.
+  const friendWeeks = useFriendWeeks(monday);
+  const togetherFor = (day: TimetableDay): Together | null => {
+    const others = friendWeeks.filter((f) => f.days).map((f) => ({ label: f.label, lessons: f.days!.find((d) => d.date === day.date)?.lessons ?? [] }));
+    return others.length ? together([{ label: "Ty", lessons: day.lessons }, ...others]) : null;
+  };
 
   return (
     <TestsContext.Provider value={tests}>
@@ -93,7 +101,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
                     {WEEKDAYS[i]} <span>{Number(date.slice(8))}. {Number(date.slice(5, 7))}.</span>
                   </button>
                   {day ? (
-                    <DayView day={day} live={date === today} now={now} meal={lunchFor(date)} queue={crowdFor(crowd.data, date)} from={from} grid scroll={false} />
+                    <DayView day={day} live={date === today} now={now} meal={lunchFor(date)} queue={crowdFor(crowd.data, date)} together={togetherFor(day)} from={from} grid scroll={false} />
                   ) : loading ? (
                     <SkeletonList count={6} />
                   ) : (
@@ -108,7 +116,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
         <DayPager index={weekdayIndex(selected)} onIndex={(i) => setSelected(addDays(monday, i))}>
           {[0, 1, 2, 3, 4].map((i) => {
             const day = days.find((d) => d.date === addDays(monday, i));
-            if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} queue={crowdFor(crowd.data, day.date)} from={from} />;
+            if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} queue={crowdFor(crowd.data, day.date)} together={togetherFor(day)} from={from} />;
             return loading ? <SkeletonList key={i} count={7} side /> : <Empty key={i} icon={<CalendarOffIcon size={40} />} title="Žádná data" />;
           })}
         </DayPager>
@@ -210,13 +218,15 @@ type State = "past" | "now" | "future";
  * `from`: the week's earliest first period. A day starting later says so: in the week view (`grid`) with an empty
  * slot for each period it skips, so its lessons sit level with the other days', on a phone with one quiet line.
  */
-function DayView({ day, live, now, meal, queue, from, grid = false, scroll = true }: {
+function DayView({ day, live, now, meal, queue, together: tog, from, grid = false, scroll = true }: {
   day: TimetableDay;
   live: boolean;
   now: number;
   meal?: LunchDay;
   /** the canteen queue forecast for this day, if there is one */
   queue?: CrowdDay | null;
+  /** when you and the classes followed in Kámoši are all out (null without any followed class) */
+  together?: Together | null;
   from: number;
   grid?: boolean;
   scroll?: boolean;
@@ -310,7 +320,23 @@ function DayView({ day, live, now, meal, queue, from, grid = false, scroll = tru
           </li>
         );
       })}
+      {tog && tog.after !== null && <TogetherRow tog={tog} past={live && now >= tog.after} />}
     </ol>
+  );
+}
+
+/** Under the day: from when you and every followed class are out of school, who ends when, and common gaps. */
+function TogetherRow({ tog, past }: { tog: Together; past: boolean }) {
+  const ends = tog.ends.map((e) => `${e.label} ${e.end === null ? "nemá školu" : `do ${clock(e.end)}`}`).join(" · ");
+  const gaps = tog.gaps.map((g) => `${clock(g.start)}–${clock(g.end)}`).join(", ");
+  return (
+    <li className={`tt-free tt-together ${past ? "past" : ""}`}>
+      Všichni volno od {clock(tog.after!)}
+      <small>
+        {gaps && `Spolu i ${gaps} · `}
+        {ends}
+      </small>
+    </li>
   );
 }
 
