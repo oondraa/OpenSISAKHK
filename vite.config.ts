@@ -41,7 +41,13 @@ function securityHeaders(): Plugin {
         "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
         "Strict-Transport-Security": "max-age=31536000",
       };
-      const source = `/*\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join("")}`;
+      // The admin panel (public/admin): never indexed or cached.
+      const admin = {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "no-store",
+      };
+      const block = (path: string, h: Record<string, string>) => `${path}\n${Object.entries(h).map(([k, v]) => `  ${k}: ${v}\n`).join("")}`;
+      const source = block("/*", headers) + block("/admin/*", admin);
       this.emitFile({ type: "asset", fileName: "_headers", source });
     },
   };
