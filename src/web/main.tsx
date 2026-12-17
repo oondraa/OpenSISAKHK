@@ -5,6 +5,8 @@ import { App } from "./App";
 import { applyUi, savedUi } from "./theme";
 import { initGlass } from "./glass";
 import { lite } from "./spring";
+import "@fontsource-variable/archivo/standard.css";
+import "@fontsource/archivo-black";
 import "./styles.css";
 
 if (lite()) document.documentElement.setAttribute("data-lite", "");

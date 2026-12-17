@@ -59,14 +59,14 @@ export default defineConfig({
     VitePWA({
       // "prompt" so main.tsx can show "Aktualizace" before the new version reloads the page.
       registerType: "prompt",
-      includeAssets: ["icon.svg", "favicon-32.png", "apple-touch-icon.png"],
+      includeAssets: ["icon.svg", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"],
       manifest: {
-        name: "OpenSISAKHK",
-        short_name: "OpenSISAKHK",
-        description: "Rozvrh a známky SSAKHK",
+        name: "openKYBERNA",
+        short_name: "openKYBERNA",
+        description: "Rozvrh, známky a obědy pro studenty Kyberny (neoficiální)",
         lang: "cs",
-        theme_color: "#0e0e10",
-        background_color: "#0e0e10",
+        theme_color: "#000000",
+        background_color: "#000000",
         display: "standalone",
         orientation: "portrait", // Android: the layout is made for a phone held upright
         start_url: "/",
@@ -78,7 +78,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/admin/, /^\/o-appce/],
+        globIgnores: ["admin/**", "o-appce/**", "fonts/**"],
         importScripts: ["push-sw.js"],
         globPatterns: ["**/*.{js,css,html,svg,png}"],
       },

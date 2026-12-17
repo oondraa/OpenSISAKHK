@@ -3,7 +3,7 @@ import { cache } from "./api";
 import { applyIcon } from "./appIcon";
 
 export type Theme = "system" | "light" | "dark";
-/** "new": liquid glass on a warm wallpaper, blue accent. "og": the original ink and ember. */
+/** "new": openKYBERNA, dark only, black and ember with glass bars. "og": the original ink and ember. */
 export type Ui = "new" | "og";
 
 const listeners = new Set<() => void>();
@@ -20,11 +20,13 @@ export const isDark = () => {
 
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
+  // openKYBERNA is dark only: the "new" style ignores the saved theme (kept, so "Původní" still honours it).
+  if (savedUi() === "new") theme = "dark";
   if (theme === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", theme);
   const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   root.classList.toggle("sp-light", !dark); // splash colours (index.html), e.g. when an update shows it again
-  const bar = savedUi() === "new" ? (dark ? "#2a2522" : "#b38a64") : dark ? "#0e0e10" : "#f6f3ee";
+  const bar = savedUi() === "new" ? "#000000" : dark ? "#0e0e10" : "#f6f3ee";
   document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", bar);
   applyIcon();
 }
@@ -37,7 +39,8 @@ export function setTheme(theme: Theme) {
   notify();
 }
 
-export const savedUi = (): Ui => cache.get<Ui>("ui") ?? "new";
+// One look since the openKYBERNA rebrand: a stored "og" is ignored (the style picker is gone from Nastavení).
+export const savedUi = (): Ui => "new";
 
 export function applyUi(ui: Ui) {
   document.documentElement.setAttribute("data-ui", ui);

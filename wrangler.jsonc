@@ -4,6 +4,12 @@
   // henryaisoft@gmail.com account. Pinned so a wrangler login to another account cannot deploy elsewhere.
   "account_id": "43b0670039d0868f68ab4dd61e923ae3",
   "main": "src/worker/index.ts",
+  // openkyberna.cz zone lives on this account (NS moved from WEDOS); Cloudflare creates the DNS records + certs.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "openkyberna.cz", "custom_domain": true },
+    { "pattern": "www.openkyberna.cz", "custom_domain": true }
+  ],
   "compatibility_date": "2026-10-01",
   // OpenŠtudent (OPENSTUDENT_URL, MENZA_URL) is another Worker on this account: a plain fetch to its workers.dev URL
   // is refused (error 1042), so it's called through this service binding (src/worker/upstream.ts).
@@ -30,6 +36,8 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "GITHUB_REPO": "oondraa/OpenSISAKHK",
+    // Where the app lives now; the old workers.dev origin offers a signed-in move there (handoff, index.ts).
+    "PRIMARY_ORIGIN": "https://openkyberna.cz",
     // OpenŠtudent's canteen queue forecast (menza.ts), fetched through the OPENSTUDENT service binding.
     "MENZA_URL": "https://openstudent.opensisakhk.workers.dev/api/menza/jidelna-hradecka.json"
   },

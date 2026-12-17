@@ -10,6 +10,7 @@ import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, 
 import { iredoDelays, mhdDepartures } from "./live";
 import { fetchCrowd } from "./menza";
 import { setOpenStudent } from "./upstream";
+import { admin, recordPing } from "./admin";
 import { fetchFriendSchools, fetchFriendGroups, fetchFriendTimetable } from "./friends";
 import { isAfterSchoolPlace, publicCounts } from "../shared/afterSchool";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
@@ -37,6 +38,11 @@ type Bindings = {
   OPENSTUDENT_URL?: string;
   /** Service binding to the OpenŠtudent Worker: same-account workers.dev fetches are refused (upstream.ts). */
   OPENSTUDENT?: Fetcher;
+  /** Admin panel sign-in (admin.ts): PBKDF2 password hash and TOTP secret. Without them the panel is off. */
+  ADMIN_PASSWORD_HASH?: string;
+  ADMIN_TOTP_SECRET?: string;
+  /** The app's main origin (https://openkyberna.cz). Signed-in students on another origin can move there (handoff). */
+  PRIMARY_ORIGIN?: string;
 };
 type Env = { Bindings: Bindings; Variables: { session: Session } };
 
@@ -146,7 +152,11 @@ app.post("/login", async (c) => {
   const old = await unsealCookie(c);
   const session: Session = { jar, userId, cred: { u: username, p: password }, strava: old?.userId === userId ? old.strava : undefined };
   await writeSession(c, session);
-  c.executionCtx.waitUntil(saveProfile(c.env.DB, session).catch((e) => console.error("profile", e)));
+  c.executionCtx.waitUntil(
+    saveProfile(c.env.DB, session)
+      .then(() => c.env.DB.prepare("UPDATE users SET logins = logins + 1, last_login = ? WHERE id = ?").bind(Date.now(), userId).run())
+      .catch((e) => console.error("profile", e)),
+  );
   // Password changed in SIS: keep the background checks of an opted-in student working.
   await c.env.DB.prepare("UPDATE watchers SET cred = ? WHERE user_id = ?")
     .bind(await seal(session.cred, c.env.SESSION_SECRET, "watcher-cred"), userId)
@@ -319,6 +329,20 @@ internal.post("/friends", async (c) => {
 });
 
 app.route("/internal", internal);
+app.route("/admin", admin);
+
+/**
+ * Moving origins, step 2 (step 1 is POST /handoff below): the one-time link opened on the new origin. Sets the session
+ * cookie there and opens the app. Unknown, used or expired links just open the app, where the student can log in.
+ */
+app.get("/handoff/:id", async (c) => {
+  const row = await c.env.DB.prepare("DELETE FROM handoffs WHERE id = ? RETURNING sealed, exp").bind(c.req.param("id")).first<{ sealed: string; exp: number }>();
+  const opened = row && row.exp > Date.now() ? await unseal<Session>(row.sealed, c.env.SESSION_SECRET, "handoff") : null;
+  if (opened) await writeSession(c, opened.value);
+  c.header("cache-control", "no-store");
+  return c.redirect(opened ? "/?prechod=1" : "/", 302);
+});
+
 
 // ---------- authenticated ----------
 
@@ -327,6 +351,28 @@ app.use("/*", async (c, next) => {
   if (!s?.cred) return c.json({ error: "unauthenticated" }, 401);
   c.set("session", s);
   await next();
+});
+
+/**
+ * Moving origins, step 1: a one-time link to the primary origin that carries this session (the cookie can't cross
+ * origins). Only a random id goes in the link; the sealed session waits in D1 for two minutes.
+ */
+app.post("/handoff", async (c) => {
+  const target = c.env.PRIMARY_ORIGIN;
+  if (!target || target === new URL(c.req.url).origin) return c.json({ error: "not_needed" }, 400);
+  const id = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM handoffs WHERE exp < ?").bind(Date.now()),
+    c.env.DB.prepare("INSERT INTO handoffs (id, sealed, exp) VALUES (?, ?, ?)").bind(id, await seal(c.get("session"), c.env.SESSION_SECRET, "handoff"), Date.now() + 120_000),
+  ]);
+  return c.json({ url: `${target}/api/handoff/${id}` });
+});
+
+/** Usage report from the app (track.ts): opens and screens, for the admin panel. */
+app.post("/ping", async (c) => {
+  const country = (c.req.raw as { cf?: { country?: string } }).cf?.country ?? null;
+  await recordPing(c.env.DB, c.get("session").userId, await c.req.json().catch(() => null), country);
+  return c.body(null, 204);
 });
 
 // SideQuesty: live delays (live.ts). Logged-in students only, so the operators' maps aren't an open proxy.

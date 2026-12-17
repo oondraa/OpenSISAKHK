@@ -1,0 +1,79 @@
+/* BACKUP, not imported: the liquid-glass skin on a warm wallpaper with the blue accent ("Nový" style until 1.25).
+   Replaced 2026-12-17 by the openKYBERNA dark skin in styles.css. To bring it back, paste it over that block. */
+/* ======================================================================================================
+   Styl "Nový" (Nastavení → Styl, data-ui="new" on <html>): liquid glass over a warm wallpaper, blue accent.
+   Everything above is the original look; this only overrides it, so "Původní" stays exactly as it was.
+   Glass blur only where content moves underneath (tab bar, back button, sheets): over the smooth wallpaper
+   a blur behind a still card changes no pixel and costs every frame on Android.
+   ====================================================================================================== */
+:root[data-ui="new"] {
+  --wall:
+    radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%),
+    radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%),
+    radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%),
+    radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%),
+    radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%),
+    linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
+  --bg: #c4ab92;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-2: rgba(255, 255, 255, 0.4);
+  --sheet: rgba(255, 255, 255, 0.82);
+  --text: #000000;
+  --text-2: rgba(60, 60, 67, 0.6);
+  --text-3: rgba(60, 60, 67, 0.3);
+  --separator: rgba(60, 60, 67, 0.18);
+  --fill: rgba(118, 118, 128, 0.14);
+  --accent: #0088ff;
+  --accent-text: #0071e3;
+  --accent-fill: rgba(0, 136, 255, 0.14);
+  --chrome: rgba(255, 255, 255, 0.55);
+  --chrome-edge: transparent;
+  --ring: 1.25px 0 0 -0.75px rgb(219, 219, 219), -1.25px 0 0 -0.75px rgb(219, 219, 219), 0 0 0 0.5px rgba(219, 219, 219, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 32px rgba(0, 0, 0, 0.1);
+  --ring-bar: 1.25px 0 0 -0.75px rgb(219, 219, 219), -1.25px 0 0 -0.75px rgb(219, 219, 219), 0 0 0 0.5px rgb(219, 219, 219), 0 8px 48px rgba(0, 0, 0, 0.25);
+  --shadow: var(--ring);
+  --glass-tint: rgba(255, 255, 255, 0.55);
+  --ambient-1: transparent;
+  --ambient-2: transparent;
+  --rounded: ui-rounded, "SF Pro Rounded", var(--font);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ui="new"]:not([data-theme="light"]) {
+    --wall: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%), radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%), radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%), radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%), radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%), linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
+    --bg: #2a2522;
+    --surface: rgba(26, 26, 26, 0.5);
+    --surface-2: rgba(26, 26, 26, 0.4);
+    --sheet: rgba(26, 26, 26, 0.85);
+    --text: #ffffff;
+    --text-2: rgba(235, 235, 245, 0.6);
+    --text-3: rgba(235, 235, 245, 0.3);
+    --separator: rgba(84, 84, 88, 0.65);
+    --fill: rgba(118, 118, 128, 0.28);
+    --accent: #0091ff;
+    --accent-text: #3aa5ff;
+    --accent-fill: rgba(0, 145, 255, 0.2);
+    --chrome: rgba(26, 26, 26, 0.5);
+    --ring: 1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), -1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), 0 0 0 0.5px rgba(166, 166, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
+    --ring-bar: 1.25px 0 0 -0.75px rgb(166, 166, 166), -1.25px 0 0 -0.75px rgb(166, 166, 166), 0 0 0 0.5px rgba(166, 166, 166, 0.7), 0 8px 48px rgba(0, 0, 0, 0.45);
+    --glass-tint: rgba(26, 26, 26, 0.5);
+  }
+}
+:root[data-ui="new"][data-theme="dark"] {
+  --wall: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%), radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%), radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%), radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%), radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%), linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
+  --bg: #2a2522;
+  --surface: rgba(26, 26, 26, 0.5);
+  --surface-2: rgba(26, 26, 26, 0.4);
+  --sheet: rgba(26, 26, 26, 0.85);
+  --text: #ffffff;
+  --text-2: rgba(235, 235, 245, 0.6);
+  --text-3: rgba(235, 235, 245, 0.3);
+  --separator: rgba(84, 84, 88, 0.65);
+  --fill: rgba(118, 118, 128, 0.28);
+  --accent: #0091ff;
+  --accent-text: #3aa5ff;
+  --accent-fill: rgba(0, 145, 255, 0.2);
+  --chrome: rgba(26, 26, 26, 0.5);
+  --ring: 1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), -1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), 0 0 0 0.5px rgba(166, 166, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
+  --ring-bar: 1.25px 0 0 -0.75px rgb(166, 166, 166), -1.25px 0 0 -0.75px rgb(166, 166, 166), 0 0 0 0.5px rgba(166, 166, 166, 0.7), 0 8px 48px rgba(0, 0, 0, 0.45);
+  --glass-tint: rgba(26, 26, 26, 0.5);
+}
+

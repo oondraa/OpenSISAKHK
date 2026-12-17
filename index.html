@@ -4,41 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="google-site-verification" content="4raGqpOeJTb8aMl00P_4J94hDLzErMn5hDGFZcOV5uI" />
-    <meta name="theme-color" content="#0e0e10" />
+    <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- Not black-translucent: iOS 26 home-screen apps then make the viewport status-bar-height short at the bottom
          (empty band under the tab bar, anything moved into it is clipped). With "black" it starts below the bar. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>OpenSISAKHK</title>
+    <title>openKYBERNA</title>
     <script>
-      // Splash in the app's style and theme from the first frame: the saved choices (Settings), else "Nový" and the system's.
-      (function () {
-        var t = "system";
-        var ui = "new";
-        try {
-          t = JSON.parse(localStorage.getItem("osis:theme")) || "system";
-          ui = JSON.parse(localStorage.getItem("osis:ui")) || "new";
-        } catch (e) {}
-        var light = t === "light" || (t === "system" && !matchMedia("(prefers-color-scheme: dark)").matches);
-        var root = document.documentElement;
-        root.setAttribute("data-ui", ui);
-        if (light) root.classList.add("sp-light");
-        var bar = ui === "new" ? (light ? "#b38a64" : "#2a2522") : light ? "#f6f3ee" : "#0e0e10";
-        document.querySelector('meta[name="theme-color"]').setAttribute("content", bar);
-      })();
+      // openKYBERNA has one look, dark: the same on the splash from the first frame.
+      document.documentElement.setAttribute("data-ui", "new");
     </script>
     <!-- Splash lives here, not in React, so it paints on the very first frame. main.tsx hides it. -->
     <style>
-      html, body { margin: 0; background: #0e0e10; }
-      .sp-light, .sp-light body, .sp-light #splash { background: #f6f3ee; }
-      .sp-light .sp-open-text { color: #0e0e10; }
-      .sp-light .sp-note { color: rgba(14, 14, 16, 0.7); }
-      .sp-light .sp-version { color: rgba(14, 14, 16, 0.4); }
+      html, body { margin: 0; background: #000000; }
       #splash {
-        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0e0e10;
+        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000000;
         transition: opacity 380ms ease, transform 520ms cubic-bezier(0.32, 0.72, 0, 1);
         animation: sp-fallback 300ms ease 5s forwards; /* if the app never boots, don't trap the user */
       }
@@ -50,53 +33,18 @@
       #splash.note .sp-note, #splash.again .sp-note { opacity: 1; }
       /* Under "Aktualizace": an ember segment sweeping along a hairline track, so the wait reads as work in progress. */
       .sp-bar { position: absolute; left: 50%; top: calc(50% + 4.75rem); width: 88px; height: 3px; margin-left: -44px; border-radius: 2px; overflow: hidden; background: rgba(246, 243, 238, 0.12); opacity: 0; transition: opacity 240ms ease 120ms; }
-      .sp-light .sp-bar { background: rgba(14, 14, 16, 0.1); }
       .sp-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 2px; background: #ff5a1f; animation: sp-bar 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
       #splash.note .sp-bar, #splash.again .sp-bar { opacity: 1; }
       @keyframes sp-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       .sp-version { bottom: calc(env(safe-area-inset-bottom) + 24px); font-size: 0.75rem; color: rgba(246, 243, 238, 0.35); }
-      .sp-mark { display: flex; align-items: baseline; font: 800 clamp(2.4rem, 11vw, 3.4rem) / 1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.03em; }
-      .sp-sis { color: #ff5a1f; opacity: 0; transform: scale(0.9); animation: sp-in 520ms cubic-bezier(0.32, 0.72, 0, 1) 80ms forwards; }
-      /* "Open" makes room by growing its column from 0 while sliding in from the left: SISAKHK glides right to stay centred. */
-      .sp-open { display: grid; grid-template-columns: 0fr; animation: sp-grow 720ms cubic-bezier(0.32, 0.72, 0, 1) 520ms forwards; }
-      .sp-open > span { overflow: hidden; min-width: 0; }
-      .sp-open-text { display: inline-block; font-weight: 300; color: #f6f3ee; padding-right: 0.02em; transform: translateX(-105%); animation: sp-slide 720ms cubic-bezier(0.32, 0.72, 0, 1) 520ms forwards; }
+      /* The wordmark as outlines (scripts/brand.ts), so it is Archivo before any font has loaded. */
+      .sp-mark { display: block; width: min(68vw, 300px); height: auto; overflow: visible; }
+      .sp-sis { opacity: 0; transform: translateY(6%); animation: sp-in 560ms cubic-bezier(0.32, 0.72, 0, 1) 140ms forwards; }
+      .sp-open-text { opacity: 0; animation: sp-in 560ms cubic-bezier(0.32, 0.72, 0, 1) 20ms forwards; }
       @keyframes sp-in { to { opacity: 1; transform: none; } }
-      @keyframes sp-grow { to { grid-template-columns: 1fr; } }
-      @keyframes sp-slide { to { transform: none; } }
       @keyframes sp-fallback { to { opacity: 0; visibility: hidden; } }
-      /* Styl "Nový": the app's wallpaper (dimmed in dark mode), the update bar in its blue. Same marks and motion. */
-      [data-ui="new"] body, [data-ui="new"] #splash {
-        background:
-          linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
-          radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%),
-          radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%),
-          radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%),
-          radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%),
-          radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%),
-          linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
-      }
-      [data-ui="new"].sp-light body, [data-ui="new"].sp-light #splash {
-        background:
-          radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%),
-          radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%),
-          radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%),
-          radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%),
-          radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%),
-          linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
-      }
-      [data-ui="new"] .sp-open-text { color: #ffffff; }
-      [data-ui="new"].sp-light .sp-open-text { color: #000000; }
-      [data-ui="new"] .sp-note { color: rgba(235, 235, 245, 0.7); }
-      [data-ui="new"].sp-light .sp-note { color: rgba(60, 60, 67, 0.75); }
-      [data-ui="new"] .sp-version { color: rgba(235, 235, 245, 0.45); }
-      [data-ui="new"].sp-light .sp-version { color: rgba(60, 60, 67, 0.5); }
-      [data-ui="new"] .sp-bar { background: rgba(118, 118, 128, 0.36); }
-      [data-ui="new"].sp-light .sp-bar { background: rgba(118, 118, 128, 0.2); }
-      [data-ui="new"] .sp-bar i { background: #0091ff; }
-      [data-ui="new"].sp-light .sp-bar i { background: #0088ff; }
       @media (prefers-reduced-motion: reduce) {
-        .sp-sis, .sp-open, .sp-open-text { animation: none; opacity: 1; transform: none; grid-template-columns: 1fr; }
+        .sp-sis, .sp-open-text { animation: none; opacity: 1; transform: none; }
         .sp-bar i { width: 100%; animation: sp-glow 1.6s ease-in-out infinite alternate; }
         @keyframes sp-glow { from { opacity: 0.35; } to { opacity: 1; } }
       }
@@ -104,9 +52,7 @@
   </head>
   <body>
     <div id="splash" aria-hidden="true">
-      <div class="sp-mark">
-        <span class="sp-open"><span><span class="sp-open-text">Open</span></span></span><span class="sp-sis">SISAKHK</span>
-      </div>
+      <svg class="sp-mark" viewBox="0 0 743 111" role="img" aria-label="openKYBERNA"><path class="sp-open-text" fill="#F6F3EE" d="M27.36 87.55L27.36 87.55Q19.68 87.55 14.45 84.72Q9.22 81.89 6.48 76.03Q3.74 70.18 3.74 61.15L3.74 61.15Q3.74 52.03 6.48 46.22Q9.22 40.42 14.45 37.58Q19.68 34.75 27.36 34.75L27.36 34.75Q35.04 34.75 40.27 37.58Q45.5 40.42 48.19 46.22Q50.88 52.03 50.88 61.15L50.88 61.15Q50.88 70.18 48.19 76.03Q45.5 81.89 40.27 84.72Q35.04 87.55 27.36 87.55M27.36 80.45L27.36 80.45Q32.26 80.45 35.52 78.53Q38.78 76.61 40.46 72.53Q42.14 68.45 42.14 62.21L42.14 62.21L42.14 60.1Q42.14 53.76 40.46 49.73Q38.78 45.7 35.52 43.78Q32.26 41.86 27.36 41.86L27.36 41.86Q22.46 41.86 19.15 43.78Q15.84 45.7 14.21 49.73Q12.58 53.76 12.58 60.1L12.58 60.1L12.58 62.21Q12.58 68.45 14.21 72.53Q15.84 76.61 19.15 78.53Q22.46 80.45 27.36 80.45M69.79 103.01L61.34 103.01L61.34 35.9L68.06 35.9L68.93 43.1L69.6 43.1Q72.19 38.88 76.22 36.82Q80.26 34.75 85.34 34.75L85.34 34.75Q91.68 34.75 96.1 37.54Q100.51 40.32 102.91 46.22Q105.31 52.13 105.31 61.54L105.31 61.54Q105.31 70.37 102.86 76.18Q100.42 81.98 96 84.77Q91.58 87.55 85.73 87.55L85.73 87.55Q82.46 87.55 79.58 86.78Q76.7 86.02 74.4 84.34Q72.1 82.66 70.37 80.06L70.37 80.06L69.79 80.06L69.79 103.01M83.04 80.16L83.04 80.16Q87.74 80.16 90.72 78.29Q93.7 76.42 95.14 72.43Q96.58 68.45 96.58 62.21L96.58 62.21L96.58 60.19Q96.58 53.57 95.04 49.58Q93.5 45.6 90.58 43.87Q87.65 42.14 83.33 42.14L83.33 42.14Q78.62 42.14 75.6 44.21Q72.58 46.27 71.18 50.4Q69.79 54.53 69.79 60.48L69.79 60.48L69.79 61.92Q69.79 67.2 70.8 70.7Q71.81 74.21 73.68 76.32Q75.55 78.43 77.95 79.3Q80.35 80.16 83.04 80.16M135.94 87.55L135.94 87.55Q128.45 87.55 123.31 84.72Q118.18 81.89 115.54 76.03Q112.9 70.18 112.9 61.15L112.9 61.15Q112.9 52.03 115.54 46.22Q118.18 40.42 123.36 37.58Q128.54 34.75 136.32 34.75L136.32 34.75Q143.42 34.75 148.22 37.49Q153.02 40.22 155.47 45.65Q157.92 51.07 157.92 59.23L157.92 59.23L157.92 63.26L121.63 63.26Q121.82 69.31 123.41 73.2Q124.99 77.09 128.16 78.86Q131.33 80.64 136.13 80.64L136.13 80.64Q139.39 80.64 141.84 79.82Q144.29 79.01 145.97 77.47Q147.65 75.94 148.51 73.82Q149.38 71.71 149.47 69.22L149.47 69.22L157.73 69.22Q157.63 73.25 156.19 76.66Q154.75 80.06 151.97 82.46Q149.18 84.86 145.15 86.21Q141.12 87.55 135.94 87.55M121.82 56.93L121.82 56.93L149.18 56.93Q149.18 52.7 148.22 49.82Q147.26 46.94 145.49 45.12Q143.71 43.3 141.36 42.48Q139.01 41.66 136.03 41.66L136.03 41.66Q131.62 41.66 128.54 43.3Q125.47 44.93 123.84 48.29Q122.21 51.65 121.82 56.93M176.83 86.4L168.38 86.4L168.38 35.9L175.2 35.9L175.97 43.49L176.64 43.49Q178.66 40.42 181.2 38.5Q183.74 36.58 186.86 35.66Q189.98 34.75 193.54 34.75L193.54 34.75Q198.34 34.75 201.94 36.38Q205.54 38.02 207.6 41.66Q209.66 45.31 209.66 51.55L209.66 51.55L209.66 86.4L201.22 86.4L201.22 52.7Q201.22 49.54 200.4 47.52Q199.58 45.5 198.19 44.35Q196.8 43.2 194.83 42.72Q192.86 42.24 190.46 42.24L190.46 42.24Q186.91 42.24 183.74 43.97Q180.58 45.7 178.7 48.96Q176.83 52.22 176.83 56.74L176.83 56.74L176.83 86.4"/><path class="sp-sis" fill="#FF5A1F" d="M244.13 48.58L267.65 20.35L293.95 20.35L270.24 47.52L294.43 86.4L269.38 86.4L255.65 62.21L244.13 71.62L244.13 86.4L222.91 86.4L222.91 20.35L244.13 20.35L244.13 48.58M343.87 60.77L343.87 86.4L322.66 86.4L322.66 60.77L296.45 20.35L320.83 20.35L333.5 42.34L333.89 42.34L346.56 20.35L369.7 20.35L343.87 60.77M421.54 20.35Q426.53 20.35 430.7 22.42Q434.88 24.48 437.33 28.22Q439.78 31.97 439.78 36.58L439.78 36.58Q439.78 48.77 428.74 51.94L428.74 51.94L428.74 52.32Q441.31 55.2 441.31 68.83L441.31 68.83Q441.31 74.02 438.77 78Q436.22 81.98 431.81 84.19Q427.39 86.4 422.11 86.4L422.11 86.4L377.57 86.4L377.57 20.35L421.54 20.35M398.78 34.85L398.78 46.08L413.38 46.08Q415.49 46.08 416.88 44.59Q418.27 43.1 418.27 40.9L418.27 40.9L418.27 39.94Q418.27 37.82 416.83 36.34Q415.39 34.85 413.38 34.85L413.38 34.85L398.78 34.85M398.78 59.71L398.78 71.04L414.91 71.04Q417.02 71.04 418.42 69.55Q419.81 68.06 419.81 65.86L419.81 65.86L419.81 64.9Q419.81 62.69 418.42 61.2Q417.02 59.71 414.91 59.71L414.91 59.71L398.78 59.71M452.26 86.4L452.26 20.35L509.38 20.35L509.38 36.19L473.47 36.19L473.47 45.31L504.19 45.31L504.19 60.48L473.47 60.48L473.47 70.56L510.05 70.56L510.05 86.4L452.26 86.4M584.26 40.61Q584.26 46.66 580.99 51.55Q577.73 56.45 571.49 58.75L571.49 58.75L586.18 86.4L562.37 86.4L550.66 62.3L542.78 62.3L542.78 86.4L521.57 86.4L521.57 20.35L561.98 20.35Q569.09 20.35 574.13 23.09Q579.17 25.82 581.71 30.48Q584.26 35.14 584.26 40.61L584.26 40.61M562.66 41.47Q562.66 38.88 560.93 37.15Q559.2 35.42 556.7 35.42L556.7 35.42L542.78 35.42L542.78 47.62L556.7 47.62Q559.2 47.62 560.93 45.84Q562.66 44.06 562.66 41.47L562.66 41.47M662.02 86.4L643.49 86.4L615.74 54.34L615.74 86.4L596.26 86.4L596.26 20.35L614.78 20.35L642.53 52.9L642.53 20.35L662.02 20.35L662.02 86.4M741.98 86.4L719.52 86.4L716.74 77.09L693.6 77.09L690.82 86.4L669.12 86.4L693.22 20.35L717.89 20.35L741.98 86.4M705.02 38.78L698.02 62.3L712.32 62.3L705.41 38.78L705.02 38.78"/></svg>
       <p class="sp-note">Aktualizace</p>
       <div class="sp-bar"><i></i></div>
       <p class="sp-version">verze %APP_VERSION%</p>

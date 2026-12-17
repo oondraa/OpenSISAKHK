@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#070708" />
+    <title>openKYBERNA · správa</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/fonts/archivo.css" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <span class="mark">open<b>KYBERNA</b> <i>správa</i></span>
+      <button id="logout" class="ghost" hidden>Odhlásit</button>
+    </header>
+
+    <main id="login" class="login" hidden>
+      <h1>Přihlášení do správy</h1>
+      <form id="login-form">
+        <label>Heslo<input id="pw" type="password" autocomplete="current-password" required /></label>
+        <label>Kód z autentikátoru<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
+        <button type="submit" class="primary">Přihlásit</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </main>
+
+    <main id="app" hidden>
+      <section class="kpis" id="kpis"></section>
+
+      <section class="grid">
+        <article class="card wide">
+          <h2>Aktivní za den <small>posledních 30 dní</small></h2>
+          <div id="chart-days" class="bars"></div>
+        </article>
+        <article class="card">
+          <h2>Noví za týden <small>12 týdnů</small></h2>
+          <div id="chart-new" class="bars small"></div>
+        </article>
+        <article class="card">
+          <h2>Třídy</h2>
+          <ul id="classes" class="hbars"></ul>
+        </article>
+        <article class="card">
+          <h2>Obrazovky <small>30 dní</small></h2>
+          <ul id="screens" class="hbars"></ul>
+        </article>
+        <article class="card">
+          <h2>Zařízení</h2>
+          <ul id="platforms" class="hbars"></ul>
+          <h2 class="sub">Verze <small>aktivní za 30 dní</small></h2>
+          <ul id="versions" class="hbars"></ul>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="table-head">
+          <h2>Uživatelé <small id="user-count"></small></h2>
+          <input id="search" type="search" placeholder="Hledat jméno, třídu, e-mail" aria-label="Hledat uživatele" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="name">Jméno</th>
+                <th data-sort="class">Třída</th>
+                <th data-sort="last_seen">Naposledy</th>
+                <th data-sort="days" class="num">Dní</th>
+                <th data-sort="opens" class="num">Otevření</th>
+                <th data-sort="logins" class="num">Přihlášení</th>
+                <th data-sort="platform">Zařízení</th>
+                <th data-sort="app_version">Verze</th>
+                <th data-sort="push" class="num">Notif.</th>
+                <th data-sort="first_seen">Od</th>
+              </tr>
+            </thead>
+            <tbody id="users"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Přihlášení do správy <small>posledních 10</small></h2>
+        <ul id="admin-log" class="log"></ul>
+      </section>
+    </main>
+
+    <dialog id="detail">
+      <form method="dialog"><button class="ghost close" aria-label="Zavřít">✕</button></form>
+      <div id="detail-body"></div>
+    </dialog>
+  </body>
+</html>

@@ -48,10 +48,10 @@ export function Login({ onDone }: { onDone: (origin: { x: number; y: number }) =
         <h1 className="wordmark login-wordmark">
           <span className="lw-open">
             <span>
-              <span>Open</span>
+              <span>open</span>
             </span>
           </span>
-          <span className="lw-sis">SISAKHK</span>
+          <span className="lw-sis">KYBERNA</span>
         </h1>
         <p className="login-sub">Rozvrh, známky, absence a obědy. Přihlas se stejně jako do školního SIS.</p>
         <form onSubmit={submit} className="login-form" key={shake} data-shake={shake > 0}>

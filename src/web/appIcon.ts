@@ -1,15 +1,11 @@
 import logo from "../../public/icon.svg?raw";
 import { cache } from "./api";
-import { isDark, savedUi } from "./theme";
 
 /**
- * The app icon in every look from the design: the original ink/paper pair and Liquid Glass in orange or blue, each
- * light, dark, tinted and clear. Built from the letter paths of public/icon.svg, so "Open SIS" is drawn the same.
+ * The openKYBERNA app icon in its few colourways, built from the letter paths of public/icon.svg (scripts/brand.ts),
+ * so "open KYBERNA" is drawn the same everywhere. The old Open SIS and Liquid Glass icons went with the rebrand.
  */
-export type IconId =
-  | "og-dark" | "og-light"
-  | "orange-light" | "orange-dark" | "orange-tinted" | "orange-clear"
-  | "blue-light" | "blue-dark" | "blue-tinted" | "blue-clear";
+export type IconId = "kyb-dark" | "kyb-ember" | "kyb-mono";
 export type IconChoice = IconId | "auto";
 
 interface Look {
@@ -22,39 +18,21 @@ interface Look {
   ring?: string;
 }
 
-const OR = "#FF5C1A";
-const BL = "#0088FF";
-const glass = (sis: string): Record<"light" | "dark" | "tinted" | "clear", Look> => ({
-  light: { label: "Světlá", bg: ["#FFFFFF", "#ECECF0"], open: "#000000", sis, ring: "#DBDBDB" },
-  dark: { label: "Tmavá", bg: ["#2C2C30", "#121214"], open: "#F5F5F5", sis },
-  tinted: { label: "Tónovaná", bg: ["#28282A", "#101012"], open: "rgba(255,255,255,0.55)", sis: "#EBEBEB" },
-  clear: { label: "Průhledná", bg: "rgba(255,255,255,0.28)", open: "rgba(255,255,255,0.75)", sis: "#FFFFFF", ring: "rgba(255,255,255,0.6)" },
-});
-const o = glass(OR);
-const b = glass(BL);
-
 export const ICONS: Record<IconId, Look> = {
-  "og-dark": { label: "Výchozí", bg: "#101012", open: "#F5F5F5", sis: OR },
-  "og-light": { label: "Světlá", bg: "#FFFFFF", open: "#101012", sis: OR, ring: "#DBDBDB" },
-  "orange-light": o.light, "orange-dark": o.dark, "orange-tinted": o.tinted, "orange-clear": o.clear,
-  "blue-light": b.light, "blue-dark": b.dark, "blue-tinted": b.tinted, "blue-clear": b.clear,
+  "kyb-dark": { label: "Výchozí", bg: "#0E0E10", open: "#F6F3EE", sis: "#FF5A1F" },
+  "kyb-ember": { label: "Oranžová", bg: "#FF5A1F", open: "#0E0E10", sis: "#0E0E10" },
+  "kyb-mono": { label: "Černobílá", bg: "#000000", open: "rgba(246,243,238,0.6)", sis: "#F6F3EE" },
 };
 
-export const ICON_GROUPS: { title: string; ids: IconId[] }[] = [
-  { title: "Původní", ids: ["og-dark", "og-light"] },
-  { title: "Liquid Glass · oranžová", ids: ["orange-light", "orange-dark", "orange-tinted", "orange-clear"] },
-  { title: "Liquid Glass · modrá", ids: ["blue-light", "blue-dark", "blue-tinted", "blue-clear"] },
-];
+export const ICON_GROUPS: { title: string; ids: IconId[] }[] = [{ title: "openKYBERNA", ids: ["kyb-dark", "kyb-ember", "kyb-mono"] }];
 
 const [OPEN_PATH, SIS_PATH] = [...logo.matchAll(/<path fill="[^"]+" d="([^"]+)"/g)].map((m) => m[1]);
 
 export const savedIcon = (): IconChoice => cache.get<IconChoice>("icon") ?? "auto";
 
-/** "Automaticky": the original icon with the original look; with the new one, light or dark glass by the theme. */
+/** "auto" and any icon id from before the rebrand mean the default dark icon. */
 export function resolveIcon(choice: IconChoice = savedIcon()): IconId {
-  if (choice !== "auto") return choice;
-  if (savedUi() === "og") return "og-dark";
-  return isDark() ? "orange-dark" : "orange-light";
+  return choice !== "auto" && choice in ICONS ? choice : "kyb-dark";
 }
 
 export function iconSvg(id: IconId) {

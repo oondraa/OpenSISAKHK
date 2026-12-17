@@ -1,3 +1,4 @@
+import { MoveCard } from "./Move";
 import { createContext, memo, useContext, type ReactNode, type Ref } from "react";
 import { api, cache, type CanteenResponse, type GradesResponse, type ProjectsResponse, type TimetableResponse, type UpcomingTests } from "./api";
 import { TEST_KINDS } from "../shared/tests";
@@ -52,6 +53,13 @@ export const Home = memo(function Home({ onOpen, onError, homeRef }: {
     return (
       <div className="home" ref={homeRef}>
         <nav className="overview" aria-label="Aplikace">
+          <header className="brand-bar">
+            <span className="brand-mark" aria-label="openKYBERNA">
+              open<b>KYBERNA</b>
+            </span>
+            <span className="brand-date">{new Date().toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Prague" })}</span>
+          </header>
+          <MoveCard />
           <TimetableTile day={day} days={week.data?.week === mondayOf(day) ? week.data.days : undefined} now={now} loading={week.loading} onOpen={onOpen} />
           <div className="widgets">
             {order.slice(0, 4).map((part) => (

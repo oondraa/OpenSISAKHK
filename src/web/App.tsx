@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { trackScreen, trackStart } from "./track";
 import { api, cache, Unauthorized } from "./api";
 import { Login, Welcome } from "./Login";
 import { Timetable } from "./Timetable";
@@ -56,6 +57,16 @@ export function App() {
   const [welcome, setWelcome] = useState<{ x: number; y: number } | null>(null);
   const desktop = useDesktop();
   const ui = useUi();
+  // Usage for the admin panel (track.ts): app opens and the screens visited.
+  useEffect(() => {
+    if (loggedIn) trackStart();
+  }, [loggedIn]);
+  useEffect(() => {
+    if (loggedIn && screen) trackScreen(screen.tab);
+  }, [loggedIn, screen?.tab]);
+  useEffect(() => {
+    if (loggedIn && layout === "tabs") trackScreen(tab);
+  }, [loggedIn, layout, tab]);
   // Set directly, not as a prop: Home is memoized and must not render again just because a screen opened.
   useLayoutEffect(() => {
     if (home.current) home.current.inert = !!screen;
@@ -195,7 +206,7 @@ export function App() {
         <div className="desk">
           <nav className="sidebar" aria-label="Hlavní navigace">
             <p className="sidebar-brand">
-              Open<b>SISAKHK</b>
+              open<b>KYBERNA</b>
             </p>
             {[...tabOrder(), "settings" as const].map((t) => (
               <button

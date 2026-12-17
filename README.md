@@ -1,18 +1,20 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg">
-    <img alt="OpenSISAKHK" src="brand/wordmark-light.svg" height="56">
+    <img alt="openKYBERNA" src="brand/wordmark-light.svg" height="56">
   </picture>
 </h1>
 
 ### Kyberna v jedné appce.
 
+*Dříve OpenSISAKHK.*
+
 Co máš teď a kde. Kolik hodin ještě můžeš vynechat. Kde si sednout ve volné hodině. Co je k obědu. A notifikace, i když
 škola přepíše rozvrh ve tři ráno. Pro studenty Kyberny, SŠ a VOŠ aplikované kybernetiky v Hradci Králové.
 
 <p>
-  <a href="https://opensisakhk.opensisakhk.workers.dev"><img alt="Otevřít aplikaci" src="https://img.shields.io/badge/Otev%C5%99%C3%ADt_aplikaci-0088FF?style=for-the-badge&labelColor=0088FF"></a>
-  <a href="https://oondraa.github.io/OpenSISAKHK/"><img alt="Web" src="https://img.shields.io/badge/web-1C1C1E?style=for-the-badge"></a>
+  <a href="https://openkyberna.cz"><img alt="Otevřít aplikaci" src="https://img.shields.io/badge/Otev%C5%99%C3%ADt_aplikaci-FF5A1F?style=for-the-badge&labelColor=FF5A1F"></a>
+  <a href="https://openkyberna.cz/o-appce/"><img alt="Web" src="https://img.shields.io/badge/web-1C1C1E?style=for-the-badge"></a>
   <img alt="iPhone, Android, počítač" src="https://img.shields.io/badge/iPhone_%C2%B7_Android_%C2%B7_po%C4%8D%C3%ADta%C4%8D-1C1C1E?style=for-the-badge">
   <img alt="Zdarma" src="https://img.shields.io/badge/zdarma_a_bez_reklam-1C1C1E?style=for-the-badge">
 </p>

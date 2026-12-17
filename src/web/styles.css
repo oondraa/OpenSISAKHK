@@ -1081,8 +1081,8 @@ a.row { color: inherit; text-decoration: none; }
     display: flex; flex-direction: column; gap: 2px; padding: 28px 12px; overflow-y: auto;
     border-right: 0.5px solid var(--separator); background: color-mix(in srgb, var(--surface) 55%, var(--bg));
   }
-  .sidebar-brand { margin: 0 10px 20px; font-size: 1.25rem; font-weight: 300; letter-spacing: -0.02em; }
-  .sidebar-brand b { font-weight: 800; color: var(--accent-text); }
+  .sidebar-brand { margin: 0 10px 20px; font-size: 1.25rem; font-weight: 400; letter-spacing: -0.01em; }
+  .sidebar-brand b { font-family: var(--display, inherit); font-weight: 400; color: var(--accent); }
   .sidebar-item {
     display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 10px; border-radius: 12px;
     font-size: 0.9375rem; font-weight: 500; color: var(--text); text-align: left; transition: background-color 150ms ease;
@@ -1137,82 +1137,48 @@ a.row { color: inherit; text-decoration: none; }
 }
 
 /* ======================================================================================================
-   Styl "Nový" (Nastavení → Styl, data-ui="new" on <html>): liquid glass over a warm wallpaper, blue accent.
-   Everything above is the original look; this only overrides it, so "Původní" stays exactly as it was.
-   Glass blur only where content moves underneath (tab bar, back button, sheets): over the smooth wallpaper
-   a blur behind a still card changes no pixel and costs every frame on Android.
+   openKYBERNA (data-ui="new" on <html>): one dark look, black and ember, Archivo. Structure (floating tab bar,
+   Přehled home, glass bars) comes from the rules below; this block only sets the material. Always dark: theme.ts
+   pins data-theme="dark" for this style. The old warm-wallpaper glass skin is kept in legacy/glass-warm-skin.css.
+   Glass blur only where content moves underneath (tab bar, back button, sheets).
    ====================================================================================================== */
 :root[data-ui="new"] {
-  --wall:
-    radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%),
-    radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%),
-    radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%),
-    radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%),
-    radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%),
-    linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
-  --bg: #c4ab92;
-  --surface: rgba(255, 255, 255, 0.55);
-  --surface-2: rgba(255, 255, 255, 0.4);
-  --sheet: rgba(255, 255, 255, 0.82);
-  --text: #000000;
-  --text-2: rgba(60, 60, 67, 0.6);
-  --text-3: rgba(60, 60, 67, 0.3);
-  --separator: rgba(60, 60, 67, 0.18);
-  --fill: rgba(118, 118, 128, 0.14);
-  --accent: #0088ff;
-  --accent-text: #0071e3;
-  --accent-fill: rgba(0, 136, 255, 0.14);
-  --chrome: rgba(255, 255, 255, 0.55);
-  --chrome-edge: transparent;
-  --ring: 1.25px 0 0 -0.75px rgb(219, 219, 219), -1.25px 0 0 -0.75px rgb(219, 219, 219), 0 0 0 0.5px rgba(219, 219, 219, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 32px rgba(0, 0, 0, 0.1);
-  --ring-bar: 1.25px 0 0 -0.75px rgb(219, 219, 219), -1.25px 0 0 -0.75px rgb(219, 219, 219), 0 0 0 0.5px rgb(219, 219, 219), 0 8px 48px rgba(0, 0, 0, 0.25);
+  /* Contrast surfaces: pure black, cells a clearly lighter grey, black gaps instead of lines. */
+  --wall: #000;
+  --bg: #000;
+  --surface: #1c1c1e;
+  --surface-2: #2a2a2d;
+  --sheet: rgba(28, 28, 30, 0.94);
+  --text: #ffffff;
+  --text-2: rgba(255, 255, 255, 0.74);
+  --text-3: rgba(255, 255, 255, 0.5);
+  --separator: #000;
+  --fill: #2a2a2d;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --accent: #ff5a1f;
+  --accent-text: #ff7a47;
+  --accent-fill: rgba(255, 90, 31, 0.16);
+  --on-accent: #0e0e10;
+  --chrome: rgba(18, 18, 20, 0.72);
+  --chrome-edge: rgba(255, 255, 255, 0.12);
+  --ring: 0 0 0 0 transparent;
+  --ring-bar: 0 0 0 1px rgba(246, 243, 238, 0.1), 0 16px 48px rgba(0, 0, 0, 0.7);
   --shadow: var(--ring);
-  --glass-tint: rgba(255, 255, 255, 0.55);
+  --glass-tint: rgba(18, 18, 20, 0.6);
   --ambient-1: transparent;
   --ambient-2: transparent;
-  --rounded: ui-rounded, "SF Pro Rounded", var(--font);
+  --green: #30d158;
+  --teal: #40c8e0;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --indigo: #5e5ce6;
+  --purple: #bf5af2;
+  --font: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Archivo Black", "Archivo Variable", system-ui, sans-serif;
+  --num: var(--font);
+  --rounded: var(--font);
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-ui="new"]:not([data-theme="light"]) {
-    --wall: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%), radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%), radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%), radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%), radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%), linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
-    --bg: #2a2522;
-    --surface: rgba(26, 26, 26, 0.5);
-    --surface-2: rgba(26, 26, 26, 0.4);
-    --sheet: rgba(26, 26, 26, 0.85);
-    --text: #ffffff;
-    --text-2: rgba(235, 235, 245, 0.6);
-    --text-3: rgba(235, 235, 245, 0.3);
-    --separator: rgba(84, 84, 88, 0.65);
-    --fill: rgba(118, 118, 128, 0.28);
-    --accent: #0091ff;
-    --accent-text: #3aa5ff;
-    --accent-fill: rgba(0, 145, 255, 0.2);
-    --chrome: rgba(26, 26, 26, 0.5);
-    --ring: 1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), -1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), 0 0 0 0.5px rgba(166, 166, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
-    --ring-bar: 1.25px 0 0 -0.75px rgb(166, 166, 166), -1.25px 0 0 -0.75px rgb(166, 166, 166), 0 0 0 0.5px rgba(166, 166, 166, 0.7), 0 8px 48px rgba(0, 0, 0, 0.45);
-    --glass-tint: rgba(26, 26, 26, 0.5);
-  }
-}
-:root[data-ui="new"][data-theme="dark"] {
-  --wall: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), radial-gradient(60% 40% at 10% 8%, rgb(214, 160, 92) 0%, rgba(214, 160, 92, 0) 100%), radial-gradient(55% 35% at 95% 30%, rgb(120, 86, 64) 0%, rgba(120, 86, 64, 0) 100%), radial-gradient(70% 40% at 20% 62%, rgb(196, 176, 158) 0%, rgba(196, 176, 158, 0) 100%), radial-gradient(60% 40% at 90% 85%, rgb(96, 110, 140) 0%, rgba(96, 110, 140, 0) 100%), radial-gradient(60% 35% at 5% 98%, rgb(52, 44, 66) 0%, rgba(52, 44, 66, 0) 100%), linear-gradient(165deg, rgb(168, 128, 92), rgb(206, 196, 184) 50%, rgb(120, 118, 138));
-  --bg: #2a2522;
-  --surface: rgba(26, 26, 26, 0.5);
-  --surface-2: rgba(26, 26, 26, 0.4);
-  --sheet: rgba(26, 26, 26, 0.85);
-  --text: #ffffff;
-  --text-2: rgba(235, 235, 245, 0.6);
-  --text-3: rgba(235, 235, 245, 0.3);
-  --separator: rgba(84, 84, 88, 0.65);
-  --fill: rgba(118, 118, 128, 0.28);
-  --accent: #0091ff;
-  --accent-text: #3aa5ff;
-  --accent-fill: rgba(0, 145, 255, 0.2);
-  --chrome: rgba(26, 26, 26, 0.5);
-  --ring: 1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), -1.25px 0 0 -0.75px rgba(166, 166, 166, 0.6), 0 0 0 0.5px rgba(166, 166, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
-  --ring-bar: 1.25px 0 0 -0.75px rgb(166, 166, 166), -1.25px 0 0 -0.75px rgb(166, 166, 166), 0 0 0 0.5px rgba(166, 166, 166, 0.7), 0 8px 48px rgba(0, 0, 0, 0.45);
-  --glass-tint: rgba(26, 26, 26, 0.5);
-}
-
 /* Wallpaper: one fixed layer behind everything; screens that cover the home paint it too, aligned with it. */
 [data-ui="new"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--wall); }
 [data-ui="new"] :is(.home, .layer-card) { background: var(--wall); }
@@ -1267,6 +1233,27 @@ a.row { color: inherit; text-decoration: none; }
 [data-ui="new"] .tabbar .icon { width: 24px; height: 24px; }
 [data-ui="new"] .tabbar .active { color: var(--accent-text); background: var(--fill); }
 [data-ui="new"] .app :is(.scroll, .page) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+
+/* openKYBERNA details: Archivo with weight and width for hierarchy, ember only where something is "now" or chosen. */
+[data-ui="new"] body { font-family: var(--font); }
+[data-ui="new"] .large-title { font-weight: 800; font-stretch: 112%; letter-spacing: -0.025em; }
+[data-ui="new"] :is(.summary-value, .hero-subject, .now-subject, .tile-value) { font-weight: 800; font-stretch: 106%; letter-spacing: -0.02em; }
+[data-ui="new"] .overview .hero-subject { font-family: var(--display); font-weight: 400; font-stretch: normal; letter-spacing: -0.01em; }
+[data-ui="new"] .tabbar .active { color: var(--accent-text); background: var(--accent-fill); }
+[data-ui="new"] .day-thumb { box-shadow: none; }
+[data-ui="new"] .lesson-card.now { box-shadow: 0 0 0 1.5px var(--accent); }
+[data-ui="new"] .list-title { color: var(--text-3); }
+[data-ui="new"] .tt-row.now { background: var(--surface-2); }
+[data-ui="new"] .primary { font-weight: 700; }
+[data-ui="new"] .primary:disabled { opacity: 1; background: var(--surface-2); color: var(--text-3); box-shadow: var(--ring); }
+[data-ui="new"] .login-wordmark { font-family: "Archivo Variable", var(--font); letter-spacing: -0.01em; }
+[data-ui="new"] .lw-sis { font-family: "Archivo Black", var(--font); font-weight: 400; }
+[data-ui="new"] .lw-open > span > span { font-weight: 400; }
+/* Přehled header: the wordmark, today on the right. */
+.brand-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 6px 4px; }
+.brand-mark { font-family: "Archivo Variable", var(--font); font-size: 1.375rem; font-weight: 400; letter-spacing: -0.01em; color: var(--text); }
+.brand-mark b { font-family: "Archivo Black", var(--font); font-weight: 400; color: var(--accent); }
+.brand-date { font-size: 0.9375rem; color: var(--text-2); }
 
 /* ---------- Přehled (the new home): the timetable card, four widgets, then one list ---------- */
 .overview { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; animation: fade-in 220ms ease-out both; }
@@ -1475,3 +1462,36 @@ img.sq-icon { background: #fff; }
 .after-row.on .row-title::after { content: " ✓"; }
 .after-bar { display: block; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .after-bar > span { display: block; height: 100%; border-radius: 2px; background: #ff9f0a; transition: width 0.4s ease; }
+
+/* Contrast surfaces (chosen 2026-12-17): "now" is a solid ember block with black type, cells are split by black gaps. */
+[data-ui="new"] :is(.eyebrow, .list-title, .tile-label) { font-weight: 700; letter-spacing: 0.06em; }
+[data-ui="new"] .tiles { gap: 12px; }
+[data-ui="new"] .tile-value { font-weight: 800; }
+[data-ui="new"] .overview .tile-timetable { background: var(--accent); color: #000; box-shadow: none; }
+[data-ui="new"] .overview .tile-timetable :is(.tile-sub, .tile-eyebrow, .hero-room, .hero-subject, .hero-span) { color: #000; }
+[data-ui="new"] .overview .hero-segments > span { background: rgba(0, 0, 0, 0.22); }
+[data-ui="new"] .overview .hero-segments > span > span, [data-ui="new"] .overview .hero-segments > span.now > span { background: #000; opacity: 1; }
+[data-ui="new"] .overview .tile-timetable .live-dot, [data-ui="new"] .overview .tile-timetable .dot { background: #000; }
+[data-ui="new"] .tt-row.now { background: var(--accent); }
+[data-ui="new"] .tt-row.now :is(*, .tt-period, .tt-room, .tt-meta) { color: #000; }
+[data-ui="new"] .tt-row.now::before { display: none; }
+[data-ui="new"] .tt-row.lunch.now { background: var(--green); }
+[data-ui="new"] .tt-block > li + li > .tt-row::after, [data-ui="new"] :is(.list > * + *, .list > * + * > .row:first-child)::before { left: 0; height: 3px; background: #000; }
+/* Scrollbars: thin, dark, no track; a light grey thumb that turns ember while dragged. */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.38); }
+::-webkit-scrollbar-thumb:active { background-color: #ff5a1f; }
+
+/* The move to openkyberna.cz (Move.tsx). */
+.move-card { grid-column: 1 / -1; padding: 18px 20px 20px; border-radius: 28px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--accent); display: flex; flex-direction: column; gap: 8px; }
+.move-card h2 { margin: 0; font-size: 1.375rem; font-weight: 800; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.15; }
+.move-card h2 span { font-family: var(--display); font-weight: 400; color: var(--accent); }
+.move-card p { margin: 0; font-size: 0.9375rem; color: var(--text-2); line-height: 1.4; }
+.move-card p b { color: var(--text); }
+.move-card .move-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+.move-card .primary { margin-top: 6px; }
+.move-card .move-error { color: var(--red); }
+.move-close { align-self: flex-start; margin-top: 4px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }

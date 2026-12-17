@@ -14,7 +14,7 @@ export interface Session {
 }
 
 /** What a sealed value is for. Each purpose gets its own key, so a value sealed for one can't be opened as another. */
-export type Purpose = "session-cookie" | "watcher-cred" | "watcher-session";
+export type Purpose = "session-cookie" | "watcher-cred" | "watcher-session" | "admin-session" | "handoff";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

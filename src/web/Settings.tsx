@@ -126,34 +126,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
         </Section>
 
         <Section title="Vzhled" footer={desktop ? undefined : "Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
-          <div className="row">
-            <span className="row-title">Styl</span>
-            <Segmented<Ui>
-              label="Styl aplikace"
-              value={ui}
-              onChange={setUi}
-              options={[
-                { value: "new", label: "Nový" },
-                { value: "og", label: "Původní" },
-              ]}
-            />
-          </div>
-          <div className="row">
-            <span className="row-title">Režim</span>
-            <Segmented<Theme>
-              label="Režim zobrazení"
-              value={theme}
-              onChange={(t) => {
-                setThemeState(t);
-                setTheme(t);
-              }}
-              options={[
-                { value: "system", label: "Auto" },
-                { value: "light", label: "Světlý" },
-                { value: "dark", label: "Tmavý" },
-              ]}
-            />
-          </div>
+          {/* Styl and Režim are gone: openKYBERNA has one look, dark (theme.ts). */}
           {!desktop && <div className="row">
             <span className="row-title">Navigace</span>
             <Segmented<Layout>
@@ -240,6 +213,11 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
               zařízení.
             </p>
             <p>
+              <b>Používání:</b> kdy a kolikrát appku otevřeš, které obrazovky navštívíš, kolikrát se přihlásíš, verzi appky,
+              typ zařízení (iPhone, Android, počítač) a zemi podle připojení. Vidí to jen autor appky ve správě, spolu
+              s tvým jménem a třídou. Neukládá se, co na obrazovkách je.
+            </p>
+            <p>
               <b>Heslo:</b> zůstává zašifrované v tomhle zařízení, aby tě aplikace nemusela odhlašovat, když SIS ukončí
               relaci. Do databáze se dostane jen tehdy, když si zapneš notifikace, a to zašifrované.
               Jinak by server nemohl sám zjistit, že ti něco přibylo.
@@ -276,7 +254,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
         </Section>
 
         <p className="list-footer center">
-          OpenSISAKHK {VERSION} · sestaveno {BUILT}
+          openKYBERNA {VERSION} · sestaveno {BUILT}
           <br />
           studentská aplikace, není spojená se školou
           <br />
@@ -299,7 +277,7 @@ function IconSection() {
   const option = (c: IconChoice, label: string) => {
     const id = c === "auto" ? resolveIcon("auto") : c;
     return (
-      <button key={c} className={`icon-option ${id.endsWith("clear") ? "clear" : ""}`} role="radio" aria-checked={choice === c} onClick={() => pick(c)}>
+      <button key={c} className="icon-option" role="radio" aria-checked={resolveIcon(choice) === id} onClick={() => pick(c)}>
         <img src={iconUrl(id)} alt="" width={56} height={56} />
         <span>{label}</span>
       </button>
@@ -311,10 +289,6 @@ function IconSection() {
       footer="Mění ikonu v prohlížeči a ikonu, kterou dostane appka nově přidaná na plochu. Na už přidanou appku webová aplikace sáhnout nemůže: odeber ji z plochy a přidej znovu."
     >
       <div className="icon-picker" role="radiogroup" aria-label="Ikona aplikace">
-        <div className="icon-group">
-          <p className="icon-group-title">Podle stylu a režimu</p>
-          <div className="icon-row">{option("auto", "Automaticky")}</div>
-        </div>
         {ICON_GROUPS.map((g) => (
           <div key={g.title} className="icon-group">
             <p className="icon-group-title">{g.title}</p>

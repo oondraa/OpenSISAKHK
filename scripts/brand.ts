@@ -1,4 +1,5 @@
-// Generates the brand assets from the rebrand spec (Ember/Ink/Paper, Sora + JetBrains Mono).
+// Generates the brand assets: openKYBERNA (Ember/Ink/Paper, "open" in Archivo, "KYBERNA" in Archivo Black;
+// mono details in JetBrains Mono).
 // Text is converted to outlines, so the SVGs render the same everywhere without the fonts.
 //   npx tsx scripts/brand.ts
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,6 +18,13 @@ const SORA_300 = load("sora-300.ttf");
 const SORA_600 = load("sora-600.ttf");
 const SORA_800 = load("sora-800.ttf");
 const MONO = load("jbmono-500.ttf");
+// Archivo from the @fontsource packages (OFL), read as WOFF: only Latin letters are drawn.
+const loadPkg = (f: string) => {
+  const buf = readFileSync(`node_modules/${f}`);
+  return opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+};
+const ARCHIVO = loadPkg("@fontsource/archivo/files/archivo-latin-400-normal.woff");
+const ARCHIVO_BLACK = loadPkg("@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff");
 
 interface Run {
   text: string;
@@ -43,7 +51,7 @@ function line(runs: Run[], size: number, x: number, y: number, tracking = 0) {
   const paths: string[] = [];
   for (const r of runs) {
     const scale = size / r.font.unitsPerEm;
-    const glyphs = r.font.stringToGlyphs(r.text);
+    const glyphs = [...r.text].map((ch) => r.font.charToGlyph(ch)); // no GSUB: opentype.js chokes on Archivo's ccmp
     let d = "";
     glyphs.forEach((g, i) => {
       d += pathData(g.getPath(cursor, y, size));
@@ -68,6 +76,45 @@ function tile({ bg, open, sis, radius, inset = 1 }: { bg: string; open: string; 
   return svgDoc(S, S, `<rect width="${S}" height="${S}" rx="${radius}" fill="${bg}"/><g transform="translate(${c} ${c}) scale(${inset})">${l1.svg}${l2.svg}</g>`);
 }
 
+/**
+ * The openKYBERNA tile on a 512 grid: "open" above the full "KYBERNA", both from the same left edge, KYBERNA
+ * sized to fill the width. `inset` shrinks the content into the maskable safe zone.
+ */
+function kybTile({ bg, open, kyb, radius, inset = 1 }: { bg: string; open: string; kyb: string; radius: number; inset?: number }) {
+  const S = 512;
+  const left = 58;
+  const width = S - 2 * left;
+  const probe = line([{ text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb }], 100, 0, 0, 0).width;
+  const size = (100 * width) / probe;
+  const l1 = line([{ text: "open", font: ARCHIVO, fill: open }], 90, left, 232);
+  const l2 = line([{ text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb }], size, left, 232 + size * 1.18);
+  const c = (1 - inset) * (S / 2);
+  return svgDoc(S, S, `<rect width="${S}" height="${S}" rx="${radius}" fill="${bg}"/><g transform="translate(${c} ${c}) scale(${inset})">${l1.svg}${l2.svg}</g>`);
+}
+
+/** Favicon: "open KYBERNA" turns to mush under 48 px, so the tab shows one ember K. */
+function kybFavicon() {
+  const S = 512;
+  const size = 400;
+  const w = line([{ text: "K", font: ARCHIVO_BLACK, fill: EMBER }], size, 0, 0).width;
+  const k = line([{ text: "K", font: ARCHIVO_BLACK, fill: EMBER }], size, (S - w) / 2, 256 + size * 0.36);
+  return svgDoc(S, S, `<rect width="${S}" height="${S}" rx="104" fill="${INK}"/>${k.svg}`);
+}
+
+function kybWordmark(open: string, kyb: string) {
+  const size = 96;
+  const { svg, width } = line(
+    [
+      { text: "open", font: ARCHIVO, fill: open },
+      { text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb },
+    ],
+    size,
+    0,
+    size * 0.9,
+  );
+  return svgDoc(Math.ceil(width), Math.ceil(size * 1.15), svg);
+}
+
 function wordmark(open: string, sisakhk: string) {
   const size = 96;
   const { svg, width } = line(
@@ -89,13 +136,12 @@ function socialPreview() {
   const dots = `<pattern id="d" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="1.9" fill="#2A2826"/></pattern>`;
   const title = line(
     [
-      { text: "Open", font: SORA_300, fill: PAPER },
-      { text: "SISAKHK", font: SORA_800, fill: EMBER },
+      { text: "open", font: ARCHIVO, fill: PAPER },
+      { text: "KYBERNA", font: ARCHIVO_BLACK, fill: EMBER },
     ],
     102,
     92,
     214,
-    -0.035,
   );
   // Each tagline word starts with an Ember initial that spells S-I-S-A-K-H-K.
   const tag = (words: string[], y: number) => {
@@ -105,7 +151,7 @@ function socialPreview() {
     });
     return line(runs, 30, 92, y, 0.06).svg;
   };
-  const icon = tile({ bg: EMBER, open: INK, sis: INK, radius: 120 }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  const icon = kybTile({ bg: EMBER, open: INK, kyb: INK, radius: 120 }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
   const foot = (text: string, fill: string, right = false) => {
     const probe = line([{ text, font: MONO, fill }], 21, 0, 0).width;
     return line([{ text, font: MONO, fill }], 21, right ? W - 92 - probe : 92, 560).svg;
@@ -122,26 +168,28 @@ function socialPreview() {
       tag(["APLIKOVANÉ", "KYBERNETIKY"], 380) +
       tag(["HRADCI", "KRÁLOVÉ"], 424) +
       foot("rozvrh · známky · absence · gym", "#8F8A81") +
-      foot("github.com/oondraa/OpenSISAKHK", EMBER, true),
+      foot("openkyberna.cz", EMBER, true),
   );
 }
 
 const png = (svg: string, width: number) => new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng();
 
 mkdirSync("brand", { recursive: true });
-const appIcon = tile({ bg: INK, open: PAPER, sis: EMBER, radius: 120 });
-const fullBleed = tile({ bg: INK, open: PAPER, sis: EMBER, radius: 0 });
-const maskable = tile({ bg: INK, open: PAPER, sis: EMBER, radius: 0, inset: 0.8 });
+const appIcon = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 120 });
+const fullBleed = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 0 });
+const maskable = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 0, inset: 0.78 });
+const favicon = kybFavicon();
 const files: Record<string, string | Uint8Array> = {
   "public/icon.svg": appIcon,
+  "public/favicon.svg": favicon,
   "public/icon-192.png": png(appIcon, 192),
   "public/icon-512.png": png(appIcon, 512),
   "public/icon-maskable-512.png": png(maskable, 512),
   "public/apple-touch-icon.png": png(fullBleed, 180), // iOS rounds the corners itself
-  "public/favicon-32.png": png(appIcon, 32),
-  "brand/icon-ember.svg": tile({ bg: EMBER, open: INK, sis: INK, radius: 120 }),
-  "brand/wordmark-light.svg": wordmark(INK, INK),
-  "brand/wordmark-dark.svg": wordmark(PAPER, EMBER),
+  "public/favicon-32.png": png(favicon, 32),
+  "brand/icon-ember.svg": kybTile({ bg: EMBER, open: INK, kyb: INK, radius: 120 }),
+  "brand/wordmark-light.svg": kybWordmark(INK, "#D9440F"),
+  "brand/wordmark-dark.svg": kybWordmark(PAPER, EMBER),
   "brand/social-preview.png": png(socialPreview(), 1280),
 };
 for (const [path, data] of Object.entries(files)) writeFileSync(path, data);
