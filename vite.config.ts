@@ -27,7 +27,8 @@ function securityHeaders(): Plugin {
         // Výlety: OpenStreetMap map tiles and live nextbike stations (GBFS).
         "img-src 'self' data: blob: https://tile.openstreetmap.org",
         "font-src 'self' data:",
-        "connect-src 'self' https://gbfs.nextbike.net",
+        // openkyberna.cz: the old workers.dev origin checks the new one is up before offering the move (Move.tsx).
+        "connect-src 'self' https://gbfs.nextbike.net https://openkyberna.cz",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",

@@ -1495,3 +1495,14 @@ img.sq-icon { background: #fff; }
 .move-card .primary { margin-top: 6px; }
 .move-card .move-error { color: var(--red); }
 .move-close { align-self: flex-start; margin-top: 4px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.move-card.urgent { background: var(--accent); box-shadow: none; color: #000; }
+.move-card.urgent :is(h2, h2 span, p, p b, .move-kicker) { color: #000; }
+.move-card.urgent h2 span { font-family: var(--display); }
+.move-card.urgent .move-kicker { opacity: 0.75; }
+.move-go { margin-top: 8px; padding: 16px; border: 0; border-radius: 16px; background: #000; color: #fff; font: inherit; font-size: 1.0625rem; font-weight: 800; cursor: pointer; }
+.move-go:disabled { opacity: 0.6; }
+.move-later { align-self: center; margin-top: 2px; padding: 8px 14px; border: 0; background: none; color: rgba(0, 0, 0, 0.7); font: inherit; font-weight: 700; cursor: pointer; }
+.move-card.urgent .move-error { color: #000; font-weight: 700; }
+.move-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; align-items: end; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fade-in 200ms ease-out both; }
+.move-card.sheet { max-width: 520px; width: 100%; margin: 0 auto; padding: 24px 22px 18px; border-radius: 32px; }
+.move-card.sheet h2 { font-size: 1.75rem; }

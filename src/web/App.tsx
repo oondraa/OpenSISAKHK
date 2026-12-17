@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { trackScreen, trackStart } from "./track";
+import { MoveSheet } from "./Move";
 import { api, cache, Unauthorized } from "./api";
 import { Login, Welcome } from "./Login";
 import { Timetable } from "./Timetable";
@@ -129,15 +130,20 @@ export function App() {
   );
 
   // Always the second child of the top fragment, so it stays mounted while Login is swapped for the app under it.
-  const overlay = welcome && (
-    <Welcome
-      origin={welcome}
-      onCovered={() => {
-        cache.set("loggedIn", true);
-        setLoggedIn(true);
-      }}
-      onDone={() => setWelcome(null)}
-    />
+  const overlay = (
+    <>
+      {welcome && (
+        <Welcome
+          origin={welcome}
+          onCovered={() => {
+            cache.set("loggedIn", true);
+            setLoggedIn(true);
+          }}
+          onDone={() => setWelcome(null)}
+        />
+      )}
+      {!welcome && <MoveSheet loggedIn={loggedIn} />}
+    </>
   );
 
   if (!loggedIn)
