@@ -136,8 +136,23 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
           </label>
         </Section>
 
-        <Section title="Vzhled" footer={desktop ? undefined : "Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
-          {/* Styl and Režim are gone: openKYBERNA has one look, dark (theme.ts). */}
+        <Section title="Vzhled" footer={desktop ? "Auto: podle nastavení systému." : "Auto: podle nastavení systému. Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
+          <div className="row">
+            <span className="row-title">Režim</span>
+            <Segmented<Theme>
+              label="Barevný režim"
+              value={theme}
+              onChange={(t) => {
+                setTheme(t);
+                setThemeState(t);
+              }}
+              options={[
+                { value: "dark", label: "Tmavý" },
+                { value: "light", label: "Světlý" },
+                { value: "system", label: "Auto" },
+              ]}
+            />
+          </div>
           {!desktop && <div className="row">
             <span className="row-title">Navigace</span>
             <Segmented<Layout>

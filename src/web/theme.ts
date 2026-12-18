@@ -3,7 +3,7 @@ import { cache } from "./api";
 import { applyIcon } from "./appIcon";
 
 export type Theme = "system" | "light" | "dark";
-/** "new": openKYBERNA, dark only, black and ember with glass bars. "og": the original ink and ember. */
+/** "new": openKYBERNA, black (or white) and ember with glass bars. "og": the original ink and ember. */
 export type Ui = "new" | "og";
 
 const listeners = new Set<() => void>();
@@ -20,21 +20,21 @@ export const isDark = () => {
 
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
-  // openKYBERNA is dark only: the "new" style ignores the saved theme (kept, so "Původní" still honours it).
-  if (savedUi() === "new") theme = "dark";
-  if (theme === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
+  // Always an explicit data-theme, so the CSS only has to know "light" and "dark"; "system" is resolved here
+  // (and again by the listener below whenever the system switches).
   const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  root.classList.toggle("sp-light", !dark); // splash colours (index.html), e.g. when an update shows it again
-  const bar = savedUi() === "new" ? "#000000" : dark ? "#0e0e10" : "#f6f3ee";
-  document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", bar);
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+  root.classList.toggle("sp-light", false); // the splash stays dark: it is the brand screen
+  document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#000000" : "#ffffff");
   applyIcon();
 }
 
-export const savedTheme = (): Theme => cache.get<Theme>("theme") ?? "system";
+// openKYBERNA was dark only; light came later. A new key, so an old "theme" from the original look
+// (often "light" or "system") doesn't flip anyone out of dark: dark stays the default.
+export const savedTheme = (): Theme => cache.get<Theme>("mode") ?? "dark";
 
 export function setTheme(theme: Theme) {
-  cache.set("theme", theme);
+  cache.set("mode", theme);
   applyTheme(theme);
   notify();
 }
