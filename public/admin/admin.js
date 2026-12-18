@@ -110,7 +110,7 @@ function renderUsers() {
   $("users").replaceChildren(
     ...list.map((u) =>
       el("tr", { onclick: () => openUser(u.id) },
-        el("td", {}, el("span", { class: `dot ${freshness(u.last_seen)}` }), el("span", { class: "name" }, u.name), u.email ? el("span", { class: "mail" }, u.email) : null),
+        el("td", {}, el("span", { class: `dot ${freshness(u.last_seen)}` }), el("span", { class: "name" }, u.name), u.email ? el("span", { class: "mail" }, u.email) : null, el("span", { class: "meta-m" }, [PLATFORM[u.platform ?? "?"] ?? u.platform, u.app_version, u.opens ? `${u.opens}× otevřeno` : null].filter(Boolean).join(" · "))),
         el("td", {}, u.class ?? "–"),
         el("td", {}, ago(u.last_seen)),
         el("td", { class: "num" }, u.days),
