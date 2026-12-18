@@ -352,6 +352,16 @@ app.use("/*", async (c, next) => {
   const s = await unsealCookie(c);
   if (!s?.cred) return c.json({ error: "unauthenticated" }, 401);
   c.set("session", s);
+  // The native Android app (OkHttp) sends no /ping: mark its users here, at most one write per user every 10 minutes.
+  if (/^okhttp\//i.test(c.req.header("user-agent") ?? ""))
+    c.executionCtx.waitUntil(
+      c.env.DB.prepare(
+        "UPDATE users SET platform = 'android-app', app_version = 'APK', last_seen = ?1 WHERE id = ?2 AND (platform IS NOT 'android-app' OR last_seen < ?1 - 600000)",
+      )
+        .bind(Date.now(), s.userId)
+        .run()
+        .catch(() => {}),
+    );
   await next();
 });
 
