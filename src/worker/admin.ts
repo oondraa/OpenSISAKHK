@@ -19,6 +19,7 @@ type Bindings = {
   SESSION_SECRET: string;
   ADMIN_PASSWORD_HASH?: string;
   ADMIN_TOTP_SECRET?: string;
+  ADMIN_USER_IDS?: string;
   LOGIN_IP_LIMIT?: RateLimit;
   LOGIN_USER_LIMIT?: RateLimit;
 };
@@ -85,6 +86,11 @@ async function pwTag(env: Bindings) {
   return [...(await sha256(env.ADMIN_PASSWORD_HASH ?? ""))].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Whether this SIS user may open the admin panel with their app login alone. */
+export function isAdminUser(env: Bindings, userId: string) {
+  return (env.ADMIN_USER_IDS ?? "").split(",").map((s: string) => s.trim()).filter(Boolean).includes(userId);
+}
+
 export const admin = new Hono<{ Bindings: Bindings }>();
 
 admin.use("*", async (c, next) => {
@@ -93,8 +99,12 @@ admin.use("*", async (c, next) => {
   if (c.req.path.endsWith("/login")) return next();
   const token = getCookie(c, COOKIE);
   const t = token ? (await unseal<AdminToken>(token, c.env.SESSION_SECRET, "admin-session"))?.value : null;
-  if (!t || t.exp < Date.now() || t.pw !== (await pwTag(c.env))) return c.json({ error: "unauthenticated" }, 401);
-  await next();
+  if (t && t.exp >= Date.now() && t.pw === (await pwTag(c.env))) return next();
+  // Or the owner's own app login: the app's session cookie (path /api) comes along to /api/admin too.
+  const app = getCookie(c, "osis");
+  const s = app ? (await unseal<{ userId?: string; cred?: unknown }>(app, c.env.SESSION_SECRET, "session-cookie"))?.value : null;
+  if (s?.cred && s.userId && isAdminUser(c.env, s.userId)) return next();
+  return c.json({ error: "unauthenticated" }, 401);
 });
 
 admin.post("/login", async (c) => {

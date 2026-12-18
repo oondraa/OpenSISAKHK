@@ -38,6 +38,7 @@
     "GITHUB_REPO": "oondraa/OpenSISAKHK",
     // Where the app lives now; the old workers.dev origin offers a signed-in move there (handoff, index.ts).
     "PRIMARY_ORIGIN": "https://openkyberna.cz",
+    "ADMIN_USER_IDS": "12932",
     // OpenŠtudent's canteen queue forecast (menza.ts), fetched through the OPENSTUDENT service binding.
     "MENZA_URL": "https://openstudent.opensisakhk.workers.dev/api/menza/jidelna-hradecka.json"
   },

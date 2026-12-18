@@ -10,7 +10,7 @@ import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, 
 import { iredoDelays, mhdDepartures } from "./live";
 import { fetchCrowd } from "./menza";
 import { setOpenStudent } from "./upstream";
-import { admin, recordPing } from "./admin";
+import { admin, isAdminUser, recordPing } from "./admin";
 import { fetchFriendSchools, fetchFriendGroups, fetchFriendTimetable } from "./friends";
 import { isAfterSchoolPlace, publicCounts } from "../shared/afterSchool";
 import { CANTEEN, StravaBadCredentials, StravaOrderRefused, changeOrder, checkLogin, fetchLunches, fetchMenu } from "./strava";
@@ -43,6 +43,8 @@ type Bindings = {
   ADMIN_TOTP_SECRET?: string;
   /** The app's main origin (https://openkyberna.cz). Signed-in students on another origin can move there (handoff). */
   PRIMARY_ORIGIN?: string;
+  /** SIS user ids that the admin panel lets in from their app login (comma separated). */
+  ADMIN_USER_IDS?: string;
 };
 type Env = { Bindings: Bindings; Variables: { session: Session } };
 
@@ -483,7 +485,7 @@ app.get("/me", async (c) => {
     .bind(userId)
     .first<{ n: number }>();
   const watching = await c.env.DB.prepare("SELECT 1 FROM watchers WHERE user_id = ?").bind(userId).first();
-  return c.json({ name: row?.name ?? null, hasPhoto: !!row?.hasPhoto, class: row?.class ?? null, pushDevices: push?.n ?? 0, watching: !!watching, strava: !!c.get("session").strava });
+  return c.json({ name: row?.name ?? null, hasPhoto: !!row?.hasPhoto, class: row?.class ?? null, pushDevices: push?.n ?? 0, watching: !!watching, strava: !!c.get("session").strava, admin: isAdminUser(c.env, userId) });
 });
 
 /** The student's class, confirmed in the app (SIS doesn't show it). */

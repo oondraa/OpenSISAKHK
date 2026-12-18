@@ -120,6 +120,8 @@ export interface Me {
   pushDevices: number;
   watching: boolean;
   strava: boolean;
+  /** The owner: Settings links to the admin panel. */
+  admin?: boolean;
 }
 
 function post(path: string, body: unknown) {

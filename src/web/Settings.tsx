@@ -9,7 +9,7 @@ import { useDesktop } from "./hooks";
 import { BUILT, VERSION } from "./version";
 import type { Layout } from "./App";
 import { LABELS, TAB_SLOTS, homeOrder, saveHomeOrder, saveTabOrder, tabOrder, type Part } from "./sections";
-import { BugIcon, CoffeeIcon, TAB_ICONS } from "./icons";
+import { BugIcon, CoffeeIcon, GradesIcon, TAB_ICONS } from "./icons";
 import { ReportSheet } from "./Report";
 import { SqPlaces } from "./SqPlaces";
 import { currentSubscription, disableNotifications, enableNotifications } from "./pushState";
@@ -95,6 +95,17 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
             </span>
             <Chevron />
           </button>
+          {me.data?.admin && (
+            <a className="row more-row tint-report" href="/admin/">
+              <span className="more-icon">
+                <GradesIcon />
+              </span>
+              <span className="row-main">
+                <span className="row-title">Správa</span>
+              </span>
+              <Chevron />
+            </a>
+          )}
         </Section>
 
         <Section>
