@@ -1164,7 +1164,7 @@ a.row { color: inherit; text-decoration: none; }
   --ring: 0 0 0 0 transparent;
   --ring-bar: 0 0 0 1px rgba(246, 243, 238, 0.1), 0 16px 48px rgba(0, 0, 0, 0.7);
   --shadow: var(--ring);
-  --glass-tint: rgba(18, 18, 20, 0.6);
+  --glass-tint: var(--surface);
   --ambient-1: transparent;
   --ambient-2: transparent;
   --green: #30d158;
@@ -1506,3 +1506,15 @@ img.sq-icon { background: #fff; }
 .move-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; align-items: end; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fade-in 200ms ease-out both; }
 .move-card.sheet { max-width: 520px; width: 100%; margin: 0 auto; padding: 24px 22px 18px; border-radius: 32px; }
 .move-card.sheet h2 { font-size: 1.75rem; }
+
+/* Home: far from the next lesson the timetable card is the day itself, a plain surface (ember only for "now"/"soon"). */
+[data-ui="new"] .overview .tile-timetable.tile-day { background: var(--surface); color: var(--text); }
+.tile-day .tile-eyebrow { margin-left: auto; font-variant-numeric: tabular-nums; }
+.day-list { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; width: 100%; }
+.day-row { display: grid; grid-template-columns: 3.25rem 1fr auto; align-items: baseline; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); text-align: left; }
+.day-time { font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 0.9375rem; }
+.day-subject { font-weight: 700; font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-room { color: var(--text-2); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 0 2px; }
+.dh-name { color: var(--text); font-family: var(--display); font-size: 1.75rem; line-height: 1; }
+.day-span { color: var(--text-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; font-weight: 600; }

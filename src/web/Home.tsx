@@ -20,7 +20,7 @@ import { Chevron } from "./ui";
 import { homeOrder, type Part, type Tab } from "./sections";
 import { useUi } from "./theme";
 
-const MORNING = 7 * 60; // from 7:00 the home tile names the day's subjects, before that only its span
+const SOON = 3 * 60; // the home card names the next lesson only within 3 hours of it; before that it shows the day
 const plural = (n: number, one: string, few: string, many: string) => (n === 1 ? one : n > 1 && n < 5 ? few : many);
 
 /**
@@ -223,8 +223,8 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
   let room = "";
   let meta = loading ? "Načítám…" : "Otevři rozvrh";
   let progress: number | null = null;
-  // School's out for today, or it's the early morning before it: just how long the day is, subjects from 7:00.
-  const overview = lessons.length > 0 && !current && (!live || now < MORNING);
+  // Another day, or more than 3 hours before the next lesson: the day's timetable, not one lesson.
+  const overview = lessons.length > 0 && !current && (!live || !next || minutes(next.start) - now > SOON);
   if (days && !lessons.length) {
     eyebrow = live ? "Dnes" : dayName;
     title = "Volno";
@@ -247,6 +247,28 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
     room = next.room;
     meta = `${next.start}–${next.end} · ${next.teacher}`;
   }
+
+  if (ui === "new" && overview)
+    // New look: the whole day as a short timetable, with no lesson singled out yet.
+    return (
+      <button className="tile glass tile-timetable tile-day" data-tile="timetable" onClick={() => onOpen("timetable")}>
+        <span className="day-head">
+          <span className="dh-name">{eyebrow}</span>
+          <span className="day-span">
+            {title} · {meta}
+          </span>
+        </span>
+        <span className="day-list">
+          {lessons.map((l) => (
+            <span key={l.start} className="day-row">
+              <span className="day-time">{l.start}</span>
+              <span className="day-subject">{l.subject}</span>
+              <span className="day-room">{l.room}</span>
+            </span>
+          ))}
+        </span>
+      </button>
+    );
 
   return (
     <button className="tile glass tile-timetable" data-tile="timetable" onClick={() => onOpen("timetable")}>
