@@ -100,7 +100,7 @@ let sort = { key: "last_seen", dir: -1 };
 function renderUsers() {
   const q = $("search").value.trim().toLowerCase();
   const list = users
-    .filter((u) => !q || [u.name, u.class, u.email].some((v) => v && String(v).toLowerCase().includes(q)))
+    .filter((u) => !q || [u.name, u.class, u.email, u.app_version, PLATFORM[u.platform ?? "?"]].some((v) => v && String(v).toLowerCase().includes(q)))
     .sort((a, b) => {
       const x = a[sort.key] ?? "", y = b[sort.key] ?? "";
       return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "cs")) * sort.dir;
