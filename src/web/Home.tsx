@@ -15,7 +15,7 @@ import { LIMIT } from "./absencePlan";
 import { WEEKDAYS, addDays, inMinutes, minutes, mondayOf, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
 import { useCachedFetch } from "./useFetch";
 import { useNow } from "./hooks";
-import { AbsenceIcon, CalendarIcon, DoorIcon, DumbbellIcon, GearIcon, TeacherIcon, TestIcon, GradesIcon, ProjectIcon, RouteIcon, UmbrellaIcon, UtensilsIcon, WalletIcon } from "./icons";
+import { AbsenceIcon, CalendarIcon, DoorIcon, DumbbellIcon, GearIcon, TeacherIcon, TestIcon, GradesIcon, ProjectIcon, RouteIcon, PalmIcon, UtensilsIcon, WalletIcon } from "./icons";
 import { Chevron } from "./ui";
 
 import { homeOrder, type Part, type Tab } from "./sections";
@@ -428,7 +428,7 @@ function HolidaysTile({ onOpen }: { onOpen: (tab: Tab) => void }) {
     <Tile
       id="holidays"
       label="Prázdniny"
-      icon={<UmbrellaIcon />}
+      icon={<PalmIcon />}
       value={now ? undefined : next ? String(n) : undefined}
       sub={now ? `Teď: ${now.name}` : next ? `${n === 1 ? "den" : n < 5 ? "dny" : "dní"} do: ${next.name}` : "Školní rok"}
       onOpen={onOpen}

@@ -176,11 +176,15 @@ export const AlertIcon = ({ size }: { size?: number }) => (
   </Icon>
 );
 
-/** Prázdniny: a beach umbrella. */
-export const UmbrellaIcon = ({ size }: { size?: number }) => (
+/** Prázdniny: a palm tree on a little island. */
+export const PalmIcon = ({ size }: { size?: number }) => (
   <Icon size={size}>
-    <path d="M3 12a9 9 0 0 1 18 0Z" />
-    <path d="M12 3v1M12 12v6.5a2 2 0 0 1-4 0" />
+    <path d="M3 21c2.5-1.6 5.5-2.4 9-2.4s6.5.8 9 2.4" />
+    <path d="M13.5 18.7c.6-3.4.2-6.4-1.6-8.9" />
+    <path d="M11.9 9.8C10.4 7 7.5 6 4.5 7.3" />
+    <path d="M11.9 9.8c-.2-3 1.6-5.3 4.6-5.8" />
+    <path d="M11.9 9.8c2.8-1.3 5.9-.6 7.6 1.9" />
+    <path d="M11.9 9.8c-3 .1-5.3 1.9-6 4.6" />
   </Icon>
 );
 
@@ -198,7 +202,7 @@ export const TAB_ICONS: Record<Tab, ReactNode> = {
   finance: <WalletIcon />,
   trips: <RouteIcon />,
   friends: <UsersIcon />,
-  holidays: <UmbrellaIcon />,
+  holidays: <PalmIcon />,
   settings: <GearIcon />,
   more: <MoreIcon />,
 };
