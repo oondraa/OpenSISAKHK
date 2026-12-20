@@ -405,7 +405,9 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
   const replaced = !!was?.length;
   // SIS writes "dom" for the room of a lesson taught from home: the row says "Online výuka" and gets a Meet button.
   const online = !l.cancelled && isOnline(l);
-  const tag = l.cancelled ? "odpadá" : replaced ? (was!.some((o) => o.subject === l.subject) ? "změna" : "náhrada") : l.added ? "přidaná" : l.changed ? "změna" : "";
+  const tag0 = l.cancelled ? "odpadá" : replaced ? (was!.some((o) => o.subject === l.subject) ? "změna" : "náhrada") : l.added ? "přidaná" : l.changed ? "změna" : "";
+  // SIS marks every lesson moved online as changed (the room became "dom"): that change is the online look itself.
+  const tag = online && tag0 === "změna" ? "" : tag0;
   const body = (
     <>
       <span className={`tt-period ${period.length > 2 ? "range" : ""}`}>{period}</span>
@@ -433,20 +435,22 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
         ))}
       </span>
       {online ? (
-        <span className={`tt-room ${l.meet ? "tt-meet-space" : "tt-online-room"}`}>{l.meet ? "" : "Online"}</span>
+        <span className="tt-room tt-meet-space" />
       ) : (
         <span className="tt-room">{l.room}</span>
       )}
     </>
   );
   // The Meet button sits over the row (not inside it: a link can't go in a link or a button), in the room's place.
-  const meet = online && l.meet && (
-    <a className="tt-meet" href={l.meet} target="_blank" rel="noreferrer" aria-label={`${l.subject}, připojit se na Google Meet`}>
+  // SIS often has no link for a lesson moved online: then Meet's home page, which lists the day's meetings
+  // from the student's Google Calendar.
+  const meet = online && (
+    <a className="tt-meet" href={l.meet ?? "https://meet.google.com/"} target="_blank" rel="noreferrer" aria-label={`${l.subject}, připojit se na Google Meet`}>
       <MeetLogo />
       <span>Připojit</span>
     </a>
   );
-  const cls = `tt-row ${state} ${online ? "online" : ""} ${l.cancelled ? "cancelled" : l.changed || l.added || replaced ? "changed" : ""} ${tests.length ? "has-test" : ""}`;
+  const cls = `tt-row ${state} ${online ? "online" : ""} ${l.cancelled ? "cancelled" : tag ? "changed" : ""} ${tests.length ? "has-test" : ""}`;
   if (!tag)
     return (
       <li ref={liRef}>

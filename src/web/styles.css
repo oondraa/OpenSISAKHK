@@ -445,7 +445,7 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .tt-row.lunch.now { background: color-mix(in srgb, var(--green) 14%, transparent); }
 .tt-row.lunch.now::before { background: var(--green); }
 /* Online lesson (SIS room "dom"): a teal wash and leading bar, an "Online výuka" tag, and a white Meet button where
-   the room goes. The button lies over the row (.tt-meet-wrap) and the room slot keeps its width (.tt-meet-space). */
+   the room goes (the lesson's own link, or Meet's home page with the day's meetings). The button lies over the row (.tt-meet-wrap) and the room slot keeps its width (.tt-meet-space). */
 .tt-row.online { background: color-mix(in srgb, var(--teal) 14%, var(--surface)); }
 .tt-row.online:not(.now)::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--teal); }
 .tt-row.online .tt-period { color: var(--teal); }
@@ -454,7 +454,6 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .tt-row.online.past .tt-period { color: var(--text-3); }
 .tag.tag-online { flex: none; background: color-mix(in srgb, var(--teal) 22%, transparent); color: color-mix(in srgb, var(--teal) 72%, var(--text)); }
 .tt-row.past .tag-online { background: var(--fill); color: var(--text-2); }
-.tt-online-room { color: var(--teal); font-family: inherit; font-size: 0.9375rem; font-weight: 700; }
 .tt-meet-wrap { position: relative; }
 .tt-meet-space { width: 7.25rem; }
 .tt-meet {
@@ -469,7 +468,6 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .week-day .tt-meet-space { width: 2.25rem; }
 .week-day .tt-meet { right: 8px; width: 2.25rem; height: 2.25rem; }
 .week-day .tt-meet > span { display: none; }
-.week-day .tt-online-room { font-size: 0.75rem; }
 .week-day .tt-subject .tag-online { display: none; }
 
 /* Free time between blocks: one quiet line, aligned with the subjects. */
