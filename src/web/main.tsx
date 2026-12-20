@@ -88,6 +88,18 @@ if (import.meta.env.DEV) {
         const week = q.get("week") ?? "";
         return real(`https://openstudent.opensisakhk.workers.dev/api/public/timetable/${q.get("school")}/${encodeURIComponent(q.get("class") ?? "")}?week=${week}`);
       }
+      if (url.includes("/api/grades")) {
+        const g = (date: string, value: string, numeric: number, name: string, weight = 3) => ({ date, value, numeric, type: "p", typeName: "Písemné zkoušení", weight, name, comment: "" });
+        return json({
+          subjects: [
+            { name: "Matematika", average: 2.1, grades: [g("12.10.", "2", 2, "Lineární rovnice"), g("3.12.", "1", 1, "Kvadratické rovnice", 5), g("18.12.", "3", 3, "Funkce")] },
+            { name: "Programování", average: 1.3, grades: [g("8.10.", "1", 1, "Cykly"), g("17.12.", "1-", 1.5, "Rekurze", 5)] },
+            { name: "Český jazyk", average: 2.5, grades: [g("1.11.", "2", 2, "Diktát"), g("16.12.", "3", 3, "Sloh", 4)] },
+            { name: "Anglický jazyk", average: 1.8, grades: [g("20.11.", "2", 2, "Vocabulary"), g("18.12.", "1", 1, "Test unit 4")] },
+            { name: "Elektrotechnika", average: 2.0, grades: [g("10.12.", "2", 2, "Ohmův zákon", 5)] },
+          ],
+        });
+      }
       // The school timetable: the test fixtures (Monday of week 1 is the online day 21. 12.).
       if (url.includes("/api/school/weeks")) {
         const mon = new Date(Date.parse(`${today}T12:00:00Z`) - ((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7) * 86_400_000);

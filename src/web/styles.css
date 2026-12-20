@@ -1800,3 +1800,11 @@ img.sq-icon { background: #fff; }
 .tw-lesson { flex-basis: 100%; font-weight: 650; }
 .tw-lesson.free { color: var(--text-2); font-weight: 500; }
 .large-header > .segmented { margin-top: 12px; }
+
+/* Známky: the newest grades first, by day, then a row into all subjects. */
+.recent .list-title { margin-bottom: 0; }
+.recent-day { margin-top: 10px; }
+.recent-date { margin: 0 16px 6px; font-size: 0.8125rem; font-weight: 700; color: var(--text-2); }
+.recent-row { gap: 12px; }
+.recent-row .row-title { font-weight: 600; }
+.recent + .calc-entry { margin-top: 16px; }
