@@ -117,31 +117,6 @@ export function Grades({ onError }: { onError: (e: unknown) => boolean }) {
             </div>
           </div>
         )}
-        {days.length > 0 && (
-          <section className="list-section recent">
-            <h2 className="list-title">Nedávné známky</h2>
-            {days.map((d) => (
-              <div key={d.iso} className="recent-day">
-                <p className="recent-date">{dayLabel(d.iso, today)}</p>
-                <div className="list">
-                  {d.items.map((r, i) => (
-                    <div key={i} className="row recent-row">
-                      <span className={`chip big ${tone(r.g.numeric)}`}>{r.g.value}</span>
-                      <span className="row-main">
-                        <span className="row-title">{r.subject}</span>
-                        <span className="row-sub">
-                          {r.g.name || r.g.typeName || r.g.type}
-                          {r.g.weight !== null && ` · váha ${r.g.weight}`}
-                        </span>
-                        {r.g.comment && <span className="row-sub">„{r.g.comment}“</span>}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
         {subjects.length > 0 && (
           <div className="list calc-entry calc-entry-bottom">
             <button className="row more-row tint-grades" onClick={() => setAll(true)}>
@@ -167,6 +142,31 @@ export function Grades({ onError }: { onError: (e: unknown) => boolean }) {
               <Chevron />
             </button>
           </div>
+        )}
+        {days.length > 0 && (
+          <section className="list-section recent">
+            <h2 className="list-title">Nedávné známky</h2>
+            {days.map((d) => (
+              <div key={d.iso} className="recent-day">
+                <p className="recent-date">{dayLabel(d.iso, today)}</p>
+                <div className="list">
+                  {d.items.map((r, i) => (
+                    <div key={i} className="row recent-row">
+                      <span className={`chip big ${tone(r.g.numeric)}`}>{r.g.value}</span>
+                      <span className="row-main">
+                        <span className="row-title">{r.subject}</span>
+                        <span className="row-sub">
+                          {r.g.name || r.g.typeName || r.g.type}
+                          {r.g.weight !== null && ` · váha ${r.g.weight}`}
+                        </span>
+                        {r.g.comment && <span className="row-sub">„{r.g.comment}“</span>}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
         )}
         {subjects.length > 0 ? null : loading ? (
           <SkeletonList count={8} side />
