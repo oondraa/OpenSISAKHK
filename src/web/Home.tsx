@@ -6,6 +6,7 @@ import { forMe, groupsOf, permanentKey } from "./Tests";
 import type { Absence, Day } from "../worker/parse";
 import { PERIODS, type Cell } from "../shared/schoolOcr";
 import { held, isOnline, roomLabel, startDay } from "./Timetable";
+import { dayOff } from "../shared/schoolYear";
 import { autoPeriod, roomsKey } from "./Rooms";
 import { allRooms, freeRooms } from "./freeRooms";
 import type { SchoolWeeks } from "./school";
@@ -212,7 +213,9 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
 }) {
   const today = todayPrague();
   const ui = useUi();
-  const lessons = held(days?.find((d) => d.date === day)?.lessons ?? []);
+  // A day off by the school's calendar has no lessons, whatever SIS still lists for it.
+  const off = dayOff(day);
+  const lessons = off ? [] : held(days?.find((d) => d.date === day)?.lessons ?? []);
   const live = day === today;
   const current = live ? lessons.find((l) => minutes(l.start) <= now && now < minutes(l.end)) : undefined;
   const next = lessons.find((l) => !live || minutes(l.start) > now);
@@ -225,10 +228,10 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
   let progress: number | null = null;
   // Another day, or more than 3 hours before the next lesson: the day's timetable, not one lesson.
   const overview = lessons.length > 0 && !current && (!live || !next || minutes(next.start) - now > SOON);
-  if (days && !lessons.length) {
+  if ((days || off) && !lessons.length) {
     eyebrow = live ? "Dnes" : dayName;
-    title = "Volno";
-    meta = "Žádná hodina";
+    title = off ? off.name : "Volno";
+    meta = off ? (off.kind === "svatek" ? "Státní svátek" : "Prázdniny") : "Žádná hodina";
   } else if (overview) {
     eyebrow = live ? "Dnes" : dayName;
     const start = lessons.reduce((a, l) => (minutes(l.start) < minutes(a.start) ? l : a)).start;

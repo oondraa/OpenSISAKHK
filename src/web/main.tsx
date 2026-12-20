@@ -5,6 +5,7 @@ import { App } from "./App";
 import { applyUi, savedUi } from "./theme";
 import { initGlass } from "./glass";
 import { lite } from "./spring";
+import { onlineDay } from "../shared/schoolYear";
 import "@fontsource-variable/archivo/standard.css";
 import "@fontsource/archivo-black";
 import "./styles.css";
@@ -44,13 +45,14 @@ if (import.meta.env.DEV) {
             date: d,
             label: "",
             lunch: { start: "11:30", end: "12:20" },
-            lessons: [
-              lesson("08:00", "08:45", "MAT", "A207"),
-              lesson("08:55", "09:40", "CJL", "dom", "https://meet.google.com/abc-defg-hij"),
-              lesson("10:50", "11:35", "ANJ", "dom"),
-              lesson("12:20", "13:05", "FYZ", "dom"),
-              lesson("13:10", "13:55", "PRG", "B104"),
-            ],
+            // Online days by the school's plan are all "dom", as SIS shows them; on holidays SIS keeps the lessons.
+            lessons: ((home) => [
+              lesson("08:00", "08:45", "MAT", home ? "dom" : "A207"),
+              lesson("08:55", "09:40", "CJL", home ? "dom" : "403", home ? "https://meet.google.com/abc-defg-hij" : null),
+              lesson("10:50", "11:35", "ANJ", home ? "dom" : "214"),
+              lesson("12:20", "13:05", "FYZ", home ? "dom" : "305"),
+              lesson("13:10", "13:55", "PRG", home ? "dom" : "B104"),
+            ])(!!onlineDay(d)),
           };
         });
         return new Response(JSON.stringify({ week, days }), { headers: { "content-type": "application/json" } });

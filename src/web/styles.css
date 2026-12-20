@@ -1583,3 +1583,121 @@ img.sq-icon { background: #fff; }
 :root[data-ui="new"][data-theme="light"] * { scrollbar-color: rgba(0, 0, 0, 0.25) transparent; }
 :root[data-ui="new"][data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.25); }
 :root[data-ui="new"][data-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.4); }
+
+/* The school's calendar in the timetable (SchoolCalendar.tsx). A day off is a card with its own moving scene:
+   snow for Christmas, leaves in autumn, confetti after the report, petals in spring, eggs at Easter, the flag on a
+   public holiday, sun and sea in summer. The scene's bits travel in container units, so any card height works. */
+.off-day { display: flex; flex-direction: column; gap: 8px; }
+.off-card { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; min-height: 380px; border-radius: 28px; color: #fff; background: #1b1b22; }
+.off-card.compact { min-height: 300px; border-radius: 18px; }
+.off-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; container-type: size; }
+.off-body { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 26px 22px 22px; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25); }
+.off-card.compact .off-body { padding: 18px 14px 14px; }
+.off-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+.off-title { margin: 2px 0 0; font-family: var(--display, inherit); font-weight: 400; font-size: 2.375rem; line-height: 1; letter-spacing: -0.01em; text-wrap: balance; }
+.off-card.compact .off-title { font-size: 1.375rem; }
+.off-note { margin: 4px 0 0; font-size: 0.9375rem; font-weight: 600; opacity: 0.9; }
+.off-range { margin: 2px 0 0; font-size: 0.9375rem; font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.off-dots { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.off-dots li { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.16); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; text-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.off-dots li.past { opacity: 0.4; }
+.off-dots li.sel { box-shadow: inset 0 0 0 2px #fff; }
+.off-dots li.today { background: #fff; color: #000; }
+.off-card.compact .off-dots li { width: 26px; height: 26px; font-size: 0.5625rem; }
+.off-bar { margin-top: 14px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.off-bar > span { display: block; height: 100%; border-radius: 3px; background: #fff; }
+.off-back { margin: auto 0 0; padding-top: 18px; display: flex; flex-direction: column; font-size: 0.9375rem; font-weight: 600; }
+.off-back b { font-size: 2.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.off-back span { opacity: 0.8; }
+.off-card.compact .off-back b { font-size: 1.75rem; }
+.off-card.compact .off-back { font-size: 0.8125rem; }
+.off-sis { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); color: var(--text-2); font-size: 0.8125rem; font-weight: 600; text-align: left; }
+.off-sis .chevron { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2.5; flex: none; }
+
+.off-scene .bit { position: absolute; top: 0; left: var(--x); will-change: transform; animation: off-fall var(--t) linear var(--d) infinite; }
+@keyframes off-fall {
+  from { transform: translate3d(0, -12cqh, 0) rotate(var(--r)) scale(var(--s)); }
+  50% { transform: translate3d(18px, 50cqh, 0) rotate(calc(var(--r) + 180deg)) scale(var(--s)); }
+  to { transform: translate3d(-6px, 112cqh, 0) rotate(calc(var(--r) + 360deg)) scale(var(--s)); }
+}
+/* Christmas: night blue, soft snow. */
+.off-vanoce { background: radial-gradient(120% 80% at 80% 0%, #2f6ea3 0%, transparent 60%), linear-gradient(170deg, #0b1d3d, #173a6a 70%, #22578a); }
+.off-vanoce .bit { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: 0.85; filter: blur(0.3px); }
+.off-vanoce .off-scene::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -36px; height: 60px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); filter: blur(3px); }
+/* Autumn: leaves in five colours, tumbling. */
+.off-podzim { background: radial-gradient(100% 70% at 90% 10%, #e07a24 0%, transparent 60%), linear-gradient(165deg, #3a1406, #7c2f0c 60%, #a94a12); }
+.off-podzim .bit { width: 22px; height: 22px; fill: var(--leaf); stroke: rgba(0, 0, 0, 0.25); stroke-width: 1; --leaf: #f0a030; }
+.off-podzim .bit[style*="--k: 1"] { --leaf: #d9531e; }
+.off-podzim .bit[style*="--k: 2"] { --leaf: #b8321a; }
+.off-podzim .bit[style*="--k: 3"] { --leaf: #e8c040; }
+.off-podzim .bit[style*="--k: 4"] { --leaf: #8f5a22; }
+/* End of the first half: confetti. */
+.off-pololeti { background: radial-gradient(90% 70% at 15% 0%, #4a3ab0 0%, transparent 60%), linear-gradient(165deg, #15132a, #2a2259 70%, #3b2f7a); }
+.off-pololeti .bit { width: 8px; height: 13px; border-radius: 2px; background: #ffd166; }
+.off-pololeti .bit[style*="--k: 1"] { background: #ff5a1f; }
+.off-pololeti .bit[style*="--k: 2"] { background: #06d6a0; }
+.off-pololeti .bit[style*="--k: 3"] { background: #4cc9f0; }
+.off-pololeti .bit[style*="--k: 4"] { background: #f72585; }
+/* Spring: petals blown across a green sky. */
+.off-jaro { background: radial-gradient(100% 70% at 85% 5%, #c8e66b 0%, transparent 55%), linear-gradient(165deg, #0e3a2c, #22704a 65%, #4f9a45); }
+.off-jaro .bit { width: 12px; height: 8px; border-radius: 100% 0 100% 0; background: #ffd1e2; animation-name: off-drift; }
+.off-jaro .bit[style*="--k: 1"], .off-jaro .bit[style*="--k: 3"] { background: #fff; }
+@keyframes off-drift {
+  from { transform: translate3d(-40cqw, -10cqh, 0) rotate(var(--r)) scale(var(--s)); }
+  to { transform: translate3d(60cqw, 110cqh, 0) rotate(calc(var(--r) + 540deg)) scale(var(--s)); }
+}
+/* Easter: painted eggs bobbing low on the card. */
+.off-velikonoce { background: radial-gradient(90% 60% at 80% 0%, #f3a6c8 0%, transparent 60%), linear-gradient(165deg, #3a2457, #6d4690 60%, #b66aa0); }
+.off-velikonoce .bit {
+  top: auto; bottom: calc(8px + var(--k) * 6px); left: calc(52% + var(--x) * 0.38); width: 34px; height: 44px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: repeating-linear-gradient(170deg, #ffe08a 0 8px, #ff9ec4 8px 14px, #9be7ff 14px 22px); box-shadow: inset -6px -6px 0 rgba(0, 0, 0, 0.12);
+  animation: off-bob 3.4s ease-in-out var(--d) infinite alternate;
+}
+.off-velikonoce .bit[style*="--k: 1"], .off-velikonoce .bit[style*="--k: 3"] { background: repeating-linear-gradient(10deg, #c7f9cc 0 7px, #ffd6a5 7px 13px, #bdb2ff 13px 20px); }
+@keyframes off-bob { from { transform: translateY(0) rotate(-8deg) scale(var(--s)); } to { transform: translateY(-14px) rotate(8deg) scale(var(--s)); } }
+/* A public holiday: the flag, waving. */
+.off-svatek { background: linear-gradient(165deg, #0b1830, #11325e 65%, #11457e); }
+.off-flag { position: absolute; right: -28px; bottom: 26px; width: 210px; transform-origin: 0 50%; border-radius: 4px; opacity: 0.95; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); animation: off-wave-flag 4s ease-in-out infinite alternate; }
+.off-card.compact .off-flag { width: 140px; right: -20px; bottom: 18px; }
+@keyframes off-wave-flag { from { transform: perspective(400px) rotateY(-18deg) skewY(-3deg); } to { transform: perspective(400px) rotateY(-4deg) skewY(2deg); } }
+/* Summer: the sun, and the sea rolling at the bottom. */
+.off-leto { background: linear-gradient(180deg, #ff8f3a 0%, #ffbe55 45%, #4fc3dc 46%, #1d7fb3 100%); }
+.off-sun { position: absolute; right: 22px; top: 22px; width: 90px; height: 90px; border-radius: 50%; background: #fff3b0; box-shadow: 0 0 0 14px rgba(255, 243, 176, 0.35), 0 0 60px 30px rgba(255, 220, 120, 0.6); animation: off-pulse 3s ease-in-out infinite alternate; }
+.off-wave { position: absolute; left: -50%; bottom: 0; width: 200%; height: 46%; background: radial-gradient(60px 18px at 60px 0, transparent 98%, #1f8cc0 100%) 0 0 / 120px 100% repeat-x; animation: off-sea 6s linear infinite; opacity: 0.8; }
+.off-wave.two { bottom: -12px; opacity: 0.6; animation-duration: 9s; animation-direction: reverse; }
+@keyframes off-pulse { to { transform: scale(1.06); } }
+@keyframes off-sea { to { transform: translateX(120px); } }
+@media (prefers-reduced-motion: reduce) {
+  .off-scene *, .off-flag { animation: none !important; }
+}
+
+/* An online day by the school's plan, and the day's events. */
+.cal-top { display: flex; flex-direction: column; gap: 6px; }
+.cal-online { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--teal) 18%, var(--surface)); color: var(--text); text-decoration: none; }
+.cal-online .meet-logo { width: 24px; height: 20px; flex: none; }
+.cal-online-title { font-weight: 700; }
+.cal-online-n { margin-left: auto; font-size: 0.8125rem; font-weight: 600; color: var(--teal); font-variant-numeric: tabular-nums; }
+.cal-events { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-events li { padding: 6px 11px; border-radius: 99px; background: var(--surface); font-size: 0.8125rem; font-weight: 650; }
+.cal-events li small { margin-left: 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-3); }
+.cal-events li.project { background: color-mix(in srgb, var(--indigo) 26%, var(--surface)); }
+.cal-events li.exam { background: color-mix(in srgb, var(--purple) 24%, var(--surface)); }
+.week-day .cal-online { padding: 8px 10px; gap: 6px; font-size: 0.8125rem; }
+.week-day .cal-online .meet-logo { width: 18px; height: 15px; }
+.week-day .cal-events li { padding: 4px 8px; font-size: 0.6875rem; }
+.week-off .off-card { min-height: 420px; }
+
+/* The day strip's dots: gold for a day off (in the holiday's colour), teal for online, grey for an event. */
+.day[class*="mark-"]::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--text-3); }
+.day.mark-off::after { background: #ffd166; }
+.day.mark-vanoce::after { background: #9fd3ff; }
+.day.mark-podzim::after { background: #f0a030; }
+.day.mark-svatek::after { background: #e5372c; }
+.day.mark-jaro::after { background: #9bd65a; }
+.day.mark-velikonoce::after { background: #f3a6c8; }
+.day.mark-online::after { background: var(--teal); }
+.day.active[class*="mark-"]::after { background: #000; }
+.cal-online .short { display: none; }
+.week-day .cal-online .long { display: none; }
+.week-day .cal-online .short { display: inline; }
+.cal-online-title, .cal-online-n { white-space: nowrap; }

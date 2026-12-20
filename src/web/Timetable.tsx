@@ -13,6 +13,8 @@ import { useDesktop, useNow, useScrollToFocus } from "./hooks";
 import { CalendarOffIcon, MeetLogo, SunIcon, UtensilsIcon } from "./icons";
 import { useFriendWeeks } from "./friendsData";
 import { hhmm as clock, together, type Together } from "../shared/together";
+import { dayOff, eventsOn, onlineDay, type DayOff } from "../shared/schoolYear";
+import { DayOffCard, EventChips, OnlineBanner, dayMark } from "./SchoolCalendar";
 
 /** Today until its last lesson is over, then the next school day: nobody opens the app to see what already was. */
 export function startDay(days: TimetableDay[] | undefined) {
@@ -80,7 +82,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
     <TestsContext.Provider value={tests}>
     <div className="screen">
       <LargeHeader title="Rozvrh" subtitle={longDate(selected)} loading={loading}>
-        <DayStrip monday={monday} selected={selected} onSelect={setSelected} />
+        <DayStrip monday={monday} selected={selected} onSelect={setSelected} mark={(iso) => dayMark(iso, dayOff(iso))} />
       </LargeHeader>
       {error && <p className="banner">Rozvrh se nepodařilo obnovit. Zobrazuji poslední uložený.</p>}
       {/* Stays mounted and collapses (or grows back) while the days slide, instead of vanishing on the first frame
@@ -92,9 +94,27 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
         // A computer has room for the whole week side by side; the day strip still moves weeks and marks a day.
         <div className="scroll">
           <div className="week-grid">
-            {[0, 1, 2, 3, 4].map((i) => {
+            {weekRuns(monday).map(({ i, n, off }) => {
               const date = addDays(monday, i);
               const day = days.find((d) => d.date === date);
+              const last = addDays(monday, i + n - 1);
+              // Days off in a row are one card across their columns.
+              if (off)
+                return (
+                  <section
+                    key={date}
+                    className={`week-day week-off ${selected >= date && selected <= last ? "selected" : ""} ${today >= date && today <= last ? "today" : ""}`}
+                    style={{ gridColumn: `span ${n}` }}
+                  >
+                    <button className="week-day-head" onClick={() => setSelected(date)}>
+                      {n > 1 ? `${WEEKDAYS[i]} – ${WEEKDAYS[i + n - 1]}` : WEEKDAYS[i]}{" "}
+                      <span>
+                        {Number(date.slice(8))}. {Number(date.slice(5, 7))}.{n > 1 && ` – ${Number(last.slice(8))}. ${Number(last.slice(5, 7))}.`}
+                      </span>
+                    </button>
+                    <OffDay off={off} date={today >= date && today <= last ? today : date} day={n === 1 ? day : undefined} wide={n > 1} />
+                  </section>
+                );
               return (
                 <section key={date} className={`week-day ${date === selected ? "selected" : ""} ${date === today ? "today" : ""}`}>
                   <button className="week-day-head" onClick={() => setSelected(date)}>
@@ -115,7 +135,10 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
       ) : (
         <DayPager index={weekdayIndex(selected)} onIndex={(i) => setSelected(addDays(monday, i))}>
           {[0, 1, 2, 3, 4].map((i) => {
-            const day = days.find((d) => d.date === addDays(monday, i));
+            const date = addDays(monday, i);
+            const day = days.find((d) => d.date === date);
+            const off = dayOff(date);
+            if (off) return <OffDay key={date} off={off} date={date} day={day} />;
             if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} queue={crowdFor(crowd.data, day.date)} together={togetherFor(day)} from={from} />;
             return loading ? <SkeletonList key={i} count={7} side /> : <Empty key={i} icon={<CalendarOffIcon size={40} />} title="Žádná data" />;
           })}
@@ -123,6 +146,40 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
       )}
     </div>
     </TestsContext.Provider>
+  );
+}
+
+/** The week as columns: a run of the same day off is one entry `n` days wide, a school day one entry of its own. */
+function weekRuns(monday: string) {
+  const runs: { i: number; n: number; off: DayOff | null }[] = [];
+  for (let i = 0; i < 5; i++) {
+    const off = dayOff(addDays(monday, i));
+    const last = runs[runs.length - 1];
+    if (off && last?.off === off) last.n++;
+    else runs.push({ i, n: 1, off });
+  }
+  return runs;
+}
+
+/**
+ * A day off by the school's calendar. SIS may still list that day's lessons (it kept them on 23. 12.): they stay
+ * one tap away under the card, in case the school changes its mind.
+ */
+function OffDay({ off, date, day, wide = false }: { off: DayOff; date: string; day?: TimetableDay; wide?: boolean }) {
+  const [show, setShow] = useState(false);
+  const desktop = useDesktop();
+  const n = held(day?.lessons ?? []).length;
+  return (
+    <div className="off-day">
+      <DayOffCard off={off} date={date} compact={!wide && desktop} />
+      {n > 0 && (
+        <button className="off-sis" onClick={() => setShow(!show)} aria-expanded={show}>
+          SIS má na tenhle den {n} {n === 1 ? "hodinu" : n < 5 ? "hodiny" : "hodin"}
+          <Chevron dir={show ? "up" : "down"} />
+        </button>
+      )}
+      {show && day && <DayView day={day} live={false} now={0} from={1} scroll={false} plain />}
+    </div>
   );
 }
 
@@ -218,7 +275,7 @@ type State = "past" | "now" | "future";
  * `from`: the week's earliest first period. A day starting later says so: in the week view (`grid`) with an empty
  * slot for each period it skips, so its lessons sit level with the other days', on a phone with one quiet line.
  */
-function DayView({ day, live, now, meal, queue, together: tog, from, grid = false, scroll = true }: {
+function DayView({ day, live, now, meal, queue, together: tog, from, grid = false, scroll = true, plain = false }: {
   day: TimetableDay;
   live: boolean;
   now: number;
@@ -230,6 +287,8 @@ function DayView({ day, live, now, meal, queue, together: tog, from, grid = fals
   from: number;
   grid?: boolean;
   scroll?: boolean;
+  /** without the school calendar's banners (the lessons SIS lists under a day off) */
+  plain?: boolean;
 }) {
   const items = dayItems(day);
   const firstLesson = items.find((it) => it.kind === "lesson");
@@ -240,8 +299,18 @@ function DayView({ day, live, now, meal, queue, together: tog, from, grid = fals
   const focus = live ? items.findIndex((it) => now < minutes(it.end)) : -1;
   const focusRef = useScrollToFocus(scroll && focus > 0);
 
-  if (!day.lessons.length) return <Empty icon={<SunIcon size={40} />} title="Volno" text="Tenhle den nemáš žádnou hodinu." />;
+  if (!day.lessons.length)
+    return (
+      <>
+        {!plain && <EventChips date={day.date} />}
+        <Empty icon={<SunIcon size={40} />} title="Volno" text="Tenhle den nemáš žádnou hodinu." />
+      </>
+    );
 
+  // A day taught from home: lunch is just a break, unless a meal is ordered anyway (then it's the canteen as usual).
+  const held0 = held(day.lessons);
+  const remote = !!onlineDay(day.date) || (held0.length > 0 && held0.every(isOnline));
+  const homeLunch = remote && !meal?.ordered;
   const state = (it: Item): State => (!live ? "future" : now >= minutes(it.end) ? "past" : now >= minutes(it.start) ? "now" : "future");
   const refAt = (i: number) => (i === focus ? (el: HTMLLIElement | null) => void (focusRef.current = el) : undefined);
 
@@ -256,6 +325,12 @@ function DayView({ day, live, now, meal, queue, together: tog, from, grid = fals
 
   return (
     <ol className="tt stagger">
+      {!plain && (onlineDay(day.date) || eventsOn(day.date).length > 0) && (
+        <li className="cal-top">
+          <OnlineBanner date={day.date} />
+          <EventChips date={day.date} />
+        </li>
+      )}
       {skipped > 0 &&
         (grid ? (
           <li className="tt-ghost" style={{ "--n": skipped } as React.CSSProperties} aria-label={`Začíná ${first}. hodinou`}>
@@ -304,14 +379,15 @@ function DayView({ day, live, now, meal, queue, together: tog, from, grid = fals
                       </span>
                       <span className="tt-main">
                         <span className="tt-subject">
-                          <span className="tt-name">{meal?.ordered?.label ?? "Oběd"}</span>
-                          {queue && state(it) !== "past" && <QueueTag v={verdict(waitAt(queue, it.start))} />}
+                          <span className="tt-name">{homeLunch ? "Přestávka na oběd" : (meal?.ordered?.label ?? "Oběd")}</span>
+                          {!homeLunch && queue && state(it) !== "past" && <QueueTag v={verdict(waitAt(queue, it.start))} />}
                         </span>
                         <span className="tt-meta">
-                          {it.start}–{it.end} · {meal ? (meal.ordered?.name ?? "Nemáš objednáno") : "Jídelna"}
+                          {it.start}–{it.end}
+                          {!homeLunch && ` · ${meal ? (meal.ordered?.name ?? "Nemáš objednáno") : "Jídelna"}`}
                         </span>
                       </span>
-                      <span className="tt-room">{meal?.ordered?.number}</span>
+                      <span className="tt-room">{homeLunch ? "" : meal?.ordered?.number}</span>
                     </div>
                   </li>
                 ),

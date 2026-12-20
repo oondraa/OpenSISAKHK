@@ -36,7 +36,8 @@ export function LargeHeader({ title, subtitle, accessory, loading, children }: {
 }
 
 /** Mon–Fri strip for the week of `monday`; arrows move whole weeks. */
-export function DayStrip({ monday, selected, onSelect }: { monday: string; selected: string; onSelect: (iso: string) => void }) {
+/** `mark`: classes for a small dot under a day (a day off, an online day, an event), from the school's calendar. */
+export function DayStrip({ monday, selected, onSelect, mark }: { monday: string; selected: string; onSelect: (iso: string) => void; mark?: (iso: string) => string | undefined }) {
   const today = todayPrague();
   const index = [0, 1, 2, 3, 4].findIndex((i) => addDays(monday, i) === selected);
   const thumb = useLifted(index);
@@ -56,7 +57,7 @@ export function DayStrip({ monday, selected, onSelect }: { monday: string; selec
               key={iso}
               role="tab"
               aria-selected={active}
-              className={`day ${active ? "active" : ""} ${iso === today ? "today" : ""}`}
+              className={`day ${active ? "active" : ""} ${iso === today ? "today" : ""} ${mark?.(iso) ?? ""}`}
               onClick={() => onSelect(iso)}
             >
               <span className="day-name">{WEEKDAYS[i].slice(0, 2)}</span>
