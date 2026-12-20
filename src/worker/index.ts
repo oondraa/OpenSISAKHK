@@ -2,8 +2,8 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { absenceStudentId, parseAbsence, parseElections, parseFinance, parseGrades, parseProfile, parseProjectChoices, parseProjects, parseTimetable } from "./parse";
 import { CLASSES } from "../shared/schoolOcr";
-import { BadCredentials, SessionExpired, get, getBinary, login, post, timetablePath, type Jar } from "./sis";
-import { seal, unseal, type Session } from "./session";
+import { BadCredentials, SessionExpired, get, getBinary, login, post, studentMarkPath, timetablePath, type Jar } from "./sis";
+import { parentId, seal, sisId, unseal, type Session } from "./session";
 import { SCHOOL_FILES, fetchSchoolImage, isTick, schoolWeeks, sha256 } from "./school";
 import { isPushEndpoint, sendPush } from "./push";
 import { TEST_FLAGS_HIDE, TEST_DAILY_MAX, TEST_KINDS, cleanNote, type TestItem, type TestKind } from "../shared/tests";
@@ -112,7 +112,9 @@ async function withSis<T>(c: Context<Env>, fn: (s: Session) => Promise<{ value: 
   } catch (err) {
     if (!(err instanceof SessionExpired)) throw err;
     const fresh = await login(s.cred.u, s.cred.p); // BadCredentials here = password changed in SIS
-    const next = { ...s, jar: fresh.jar };
+    const next: Session = { ...s, jar: fresh.jar };
+    if (s.parent && fresh.children)
+      next.parent = { children: fresh.children, child: fresh.children.some((k) => k.id === s.parent!.child) ? s.parent.child : fresh.userId };
     c.set("session", next);
     const { value } = await fn(next);
     await writeSession(c, next);
@@ -149,10 +151,19 @@ app.post("/login", async (c) => {
   const ip = c.req.header("cf-connecting-ip") ?? "local";
   if ((await overLimit(c.env.LOGIN_IP_LIMIT, ip)) || (await overLimit(c.env.LOGIN_USER_LIMIT, `sis:${username.toLowerCase()}`)))
     return c.json({ error: "rate_limited" }, 429);
-  const { jar, userId } = await login(username, password);
-  // Logging in again (new password) keeps a connected Strava account of the same student.
+  const { jar, userId: sis, children } = await login(username, password);
+  const userId = children ? parentId(username) : sis;
+  // Logging in again (new password) keeps a connected Strava account of the same student, and a parent's chosen child.
   const old = await unsealCookie(c);
-  const session: Session = { jar, userId, cred: { u: username, p: password }, strava: old?.userId === userId ? old.strava : undefined };
+  const same = old?.userId === userId;
+  const child = children && same && old?.parent && children.some((k) => k.id === old.parent!.child) ? old.parent.child : sis;
+  const session: Session = {
+    jar,
+    userId,
+    cred: { u: username, p: password },
+    strava: same ? old?.strava : undefined,
+    parent: children ? { children, child } : undefined,
+  };
   await writeSession(c, session);
   c.executionCtx.waitUntil(
     saveProfile(c.env.DB, session)
@@ -163,7 +174,7 @@ app.post("/login", async (c) => {
   await c.env.DB.prepare("UPDATE watchers SET cred = ? WHERE user_id = ?")
     .bind(await seal(session.cred, c.env.SESSION_SECRET, "watcher-cred"), userId)
     .run();
-  return c.json({ ok: true });
+  return c.json({ ok: true, parent: session.parent });
 });
 
 app.post("/logout", async (c) => {
@@ -348,10 +359,15 @@ app.get("/handoff/:id", async (c) => {
 
 // ---------- authenticated ----------
 
+const STUDENT_ONLY = /^\/api\/(tests|friends|after-school|absence|finance|projects|me\/class|me\/photo)(\/|$)/;
+
 app.use("/*", async (c, next) => {
   const s = await unsealCookie(c);
   if (!s?.cred) return c.json({ error: "unauthenticated" }, 401);
   c.set("session", s);
+  // A parent sees the timetable, grades, lunches and the school's own pages, not the class's tests, friends or
+  // the student's absence, money and project choices (SIS has other pages for those, not read here yet).
+  if (s.parent && STUDENT_ONLY.test(c.req.path)) return c.json({ error: "parent" }, 403);
   // The native Android app (OkHttp) sends no /ping: mark its users here, at most one write per user every 10 minutes.
   if (/^okhttp\//i.test(c.req.header("user-agent") ?? ""))
     c.executionCtx.waitUntil(
@@ -495,7 +511,36 @@ app.get("/me", async (c) => {
     .bind(userId)
     .first<{ n: number }>();
   const watching = await c.env.DB.prepare("SELECT 1 FROM watchers WHERE user_id = ?").bind(userId).first();
-  return c.json({ name: row?.name ?? null, hasPhoto: !!row?.hasPhoto, class: row?.class ?? null, pushDevices: push?.n ?? 0, watching: !!watching, strava: !!c.get("session").strava, admin: isAdminUser(c.env, userId) });
+  const s = c.get("session");
+  return c.json({
+    name: row?.name ?? null,
+    hasPhoto: !!row?.hasPhoto && !s.parent,
+    class: row?.class ?? null,
+    pushDevices: push?.n ?? 0,
+    watching: !!watching,
+    strava: !!s.strava,
+    admin: isAdminUser(c.env, userId),
+    parent: s.parent ? { child: s.parent.child, children: await childNames(c.env.DB, s.parent.children) } : undefined,
+  });
+});
+
+/** A child who uses the app too has their real name (with diacritics) in the database; SIS gives only the login. */
+async function childNames(db: D1Database, children: { id: string; name: string }[]) {
+  const rows = await db
+    .prepare(`SELECT id, name FROM users WHERE id IN (${children.map(() => "?").join(",")})`)
+    .bind(...children.map((k) => k.id))
+    .all<{ id: string; name: string | null }>();
+  const known = new Map(rows.results.map((r) => [r.id, r.name]));
+  return children.map((k) => ({ id: k.id, name: known.get(k.id) || k.name }));
+}
+
+/** A parent's account: show another of their children. */
+app.post("/me/child", async (c) => {
+  const { id } = await c.req.json<{ id?: string }>();
+  const s = c.get("session");
+  if (!s.parent || typeof id !== "string" || !s.parent.children.some((k) => k.id === id)) return c.json({ error: "not_found" }, 404);
+  await writeSession(c, { ...s, parent: { ...s.parent, child: id } });
+  return c.json({ ok: true });
 });
 
 /** The student's class, confirmed in the app (SIS doesn't show it). */
@@ -621,7 +666,7 @@ app.get("/timetable", async (c) => {
   const week = weekStart(c.req.query("week"));
   const permanent = c.req.query("static") === "1";
   const html = await withSis(c, async (s) => {
-    const { html, changed } = await get(s.jar, timetablePath(s.userId, week, permanent));
+    const { html, changed } = await get(s.jar, timetablePath(sisId(s), week, permanent));
     return { value: html, changed };
   });
   return c.json({ week, days: parseTimetable(html, week) });
@@ -750,7 +795,7 @@ app.post("/tests/:id{[0-9]+}/flag", async (c) => {
 
 app.get("/grades", async (c) => {
   const html = await withSis(c, async (s) => {
-    const { html, changed } = await get(s.jar, "/Classification/Student");
+    const { html, changed } = await get(s.jar, s.parent ? studentMarkPath(s.parent.child) : "/Classification/Student");
     return { value: html, changed };
   });
   return c.json({ subjects: parseGrades(html) });
@@ -882,9 +927,14 @@ app.post("/report", async (c) => {
 // ---------- profile & notifications ----------
 
 async function saveProfile(db: D1Database, s: Session) {
-  const { html } = await get(s.jar, "/Account/UserProfile");
-  const p = parseProfile(html);
-  const photo = await getBinary(s.jar, "/Account/Photo.jpg").catch(() => null);
+  // A parent's profile page may differ: the row is still needed (push subscriptions and checks hang on it).
+  const p = await get(s.jar, "/Account/UserProfile")
+    .then(({ html }) => parseProfile(html))
+    .catch((e) => {
+      if (!s.parent) throw e;
+      return { name: null, email: null, groups: [], blocks: [], projects: [] };
+    });
+  const photo = s.parent ? null : await getBinary(s.jar, "/Account/Photo.jpg").catch(() => null);
   const now = Date.now();
   await db
     .prepare(

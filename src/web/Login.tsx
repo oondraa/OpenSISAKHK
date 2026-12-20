@@ -19,7 +19,9 @@ export function Login({ onDone }: { onDone: (origin: { x: number; y: number }) =
     setState("busy");
     setError(null);
     try {
-      await api.login(username.trim(), password);
+      const r0 = await api.login(username.trim(), password);
+      // A parent's account: the app opens with the parent's parts right away, the rest of "me" follows.
+      if (r0.parent) cache.set("me", { ...cache.get<object>("me"), parent: r0.parent });
       setState("done");
       // The tick shows for a beat, then the welcome grows out of the button.
       const r = button.current!.getBoundingClientRect();

@@ -27,8 +27,12 @@ if (import.meta.env.DEV) {
   const mock = new URLSearchParams(location.search).get("mock");
   if (mock === "off") localStorage.removeItem("osis:devMock");
   else if (mock !== null) localStorage.setItem("osis:devMock", "1");
+  // ?mock=parent: signed in as a parent of two children (parent.ts), ?mock=student back.
+  if (mock === "parent") localStorage.setItem("osis:devParent", localStorage.getItem("osis:devParent") ?? "12932");
+  else if (mock !== null) localStorage.removeItem("osis:devParent");
   if (localStorage.getItem("osis:devMock")) {
     localStorage.setItem("osis:loggedIn", "true");
+    const kid = localStorage.getItem("osis:devParent");
     const real = window.fetch.bind(window);
     // SIS marks a lesson moved online ("dom") as changed, usually without a Meet link.
     const lesson = (start: string, end: string, subject: string, room = "", meet: string | null = null) =>
@@ -46,7 +50,13 @@ if (import.meta.env.DEV) {
             label: "",
             lunch: { start: "11:30", end: "12:20" },
             // Online days by the school's plan are all "dom", as SIS shows them; on holidays SIS keeps the lessons.
-            lessons: ((home) => [
+            lessons: ((home) => kid === "13001" ? [
+              lesson("08:00", "08:45", "DVK", home ? "dom" : "B05"),
+              lesson("08:55", "09:40", "VYTz", home ? "dom" : "B06"),
+              lesson("10:50", "11:35", "AGJ2", home ? "dom" : "214"),
+              lesson("12:20", "13:05", "PISp", home ? "dom" : "B03"),
+              lesson("13:10", "13:55", "TEV", home ? "dom" : "TV"),
+            ] : [
               lesson("08:00", "08:45", "MAT", home ? "dom" : "A207"),
               lesson("08:55", "09:40", "CJL", home ? "dom" : "403", home ? "https://meet.google.com/abc-defg-hij" : null),
               lesson("10:50", "11:35", "ANJ", home ? "dom" : "214"),
@@ -121,6 +131,14 @@ if (import.meta.env.DEV) {
           projects: [{ number: "12", name, leader: "LN", company: "Kyberna", goal: "Skleník, který si sám zalévá a větrá podle čidel a posílá data do aplikace.", comment: "", roles: [], total: "8/10" }],
           profile: { class: null, email: null, groups: [], blocks: [] },
         });
+      }
+      if (kid && url.includes("/api/me/child")) {
+        localStorage.setItem("osis:devParent", JSON.parse(String(init?.body ?? "{}")).id);
+        return json({ ok: true });
+      }
+      if (kid && url.endsWith("/api/me")) {
+        const children = [{ id: "12932", name: "Ondřej Zajíček" }, { id: "13001", name: "Eliška Zajíčková" }];
+        return json({ name: "Jana Zajíčková", hasPhoto: false, class: null, pushDevices: 0, watching: false, strava: false, parent: { child: kid, children } });
       }
       if (url.includes("/api/after-school")) {
         if (init?.method === "POST") return json({ ok: true });

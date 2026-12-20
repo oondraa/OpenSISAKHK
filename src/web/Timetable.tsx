@@ -14,6 +14,8 @@ import { CalendarOffIcon, MeetLogo, SunIcon, UtensilsIcon } from "./icons";
 import { useFriendWeeks } from "./friendsData";
 import { hhmm as clock, together, type Together } from "../shared/together";
 import { dayOff, eventsOn, onlineDay, projectDay, type DayOff } from "../shared/schoolYear";
+import { fullNames, shownSubject } from "./subjectNames";
+import { subjectName } from "../shared/subjects";
 import { DayOffCard, EventChips, OnlineBanner, ProjectDayCard, dayMark } from "./SchoolCalendar";
 
 /** Today until its last lesson is over, then the next school day: nobody opens the app to see what already was. */
@@ -428,12 +430,12 @@ function NowCard({ current, next, now }: { current?: Lesson; next?: Lesson; now:
       <div className="now-card stagger">
         <p className="eyebrow">{current ? `Teď · končí ${inMinutes(minutes(current.end) - now)}` : `Další · ${inMinutes(minutes(l.start) - now)}`}</p>
         <div className="now-main">
-          <span className="now-subject">{l.subject}</span>
+          <span className="now-subject">{shownSubject(l.subject)}</span>
           <span className="now-room">{roomLabel(l)}</span>
         </div>
         <p className="now-meta">
           {l.teacher} · {l.start}–{l.end}
-          {current && next && ` · pak ${next.subject} ${isOnline(next) ? "online" : `v ${next.room}`}`}
+          {current && next && ` · pak ${shownSubject(next.subject)} ${isOnline(next) ? "online" : `v ${next.room}`}`}
         </p>
         {current && (
           <div className="now-progress" aria-hidden="true">
@@ -493,14 +495,14 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
       <span className={`tt-period ${period.length > 2 ? "range" : ""}`}>{period}</span>
       <span className="tt-main">
         <span className="tt-subject">
-          <span className="tt-name">{l.subject}</span>
+          <span className="tt-name" title={subjectName(l.subject)}>{shownSubject(l.subject)}</span>
           {tag && (
             <span className={`tag ${l.cancelled ? "" : "tag-accent"}`}>
               {tag}
               <Chevron dir={open ? "up" : "down"} />
             </span>
           )}
-          {online && <span className="tag tag-online">Online výuka</span>}
+          {online && !fullNames() && <span className="tag tag-online">Online výuka</span>}
         </span>
         <span className="tt-meta">
           {l.start}–{l.end}

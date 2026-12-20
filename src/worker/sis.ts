@@ -1,4 +1,4 @@
-import { extractUserId, isLoginPage } from "./parse";
+import { extractUserId, isLoginPage, parseChildren, type Child } from "./parse";
 
 export const SIS = "https://sis.ssakhk.cz";
 
@@ -41,8 +41,12 @@ async function request(jar: Jar, path: string, init: RequestInit = {}) {
   return { res, changed };
 }
 
-/** Logs in and returns the cookie jar + SIS user id. */
-export async function login(username: string, password: string): Promise<{ jar: Jar; userId: string }> {
+/**
+ * Logs in and returns the cookie jar + SIS user id. A parent's account has no timetable or grades of its own:
+ * SIS opens "Výběr studenta" (`/Classification/Parent`) instead, so for a parent `children` lists the students
+ * it may see and `userId` is the first of them. A student's account is sent away from that page.
+ */
+export async function login(username: string, password: string): Promise<{ jar: Jar; userId: string; children?: Child[] }> {
   const jar: Jar = {};
   const { res: page } = await request(jar, "/Account/Login");
   const token = (await page.text()).match(/name="__RequestVerificationToken" type="hidden" value="([^"]+)"/)?.[1];
@@ -62,11 +66,27 @@ export async function login(username: string, password: string): Promise<{ jar: 
   const location = res.headers.get("location") ?? "";
   if (res.status !== 302 || location.includes("/Account/Login")) throw new BadCredentials();
 
+  const children = await childrenOf(jar);
+  if (children) return { jar, userId: children[0].id, children };
+
   const { html } = await get(jar, "/TimeTable/PersonalNew");
   const userId = extractUserId(html);
   if (!userId) throw new Error("SIS timetable page changed: no user id");
   return { jar, userId };
 }
+
+/** The students a parent's account may see, or null for a student's account (SIS doesn't open the page for them). */
+export async function childrenOf(jar: Jar): Promise<Child[] | null> {
+  const { res } = await request(jar, "/Classification/Parent");
+  if (res.status !== 200) return null;
+  const html = await res.text();
+  if (isLoginPage(html)) return null;
+  const children = parseChildren(html);
+  return children.length ? children : null;
+}
+
+/** A parent's view of one student's grades (the same panels as `/Classification/Student`). */
+export const studentMarkPath = (studentId: string) => `/Classification/StudentMark/${encodeURIComponent(studentId)}`;
 
 /** GET an authenticated page. Throws SessionExpired when SIS bounces to the login page. */
 export async function get(jar: Jar, path: string): Promise<{ html: string; changed: boolean }> {

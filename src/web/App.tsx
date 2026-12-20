@@ -27,6 +27,7 @@ import { BackContext, ScreenLayer, type LayerHandle } from "./layer";
 import { TAB_ICONS } from "./icons";
 import { useDesktop } from "./hooks";
 import { useUi } from "./theme";
+import { followChildLink } from "./parent";
 
 /** "home": the tile grid, screens grow out of their tile. "tabs": a tab bar with the first few parts and "Více"
  * for the rest and Settings. Both orders are picked in Settings. */
@@ -62,6 +63,10 @@ export function App() {
   // Usage for the admin panel (track.ts): app opens and the screens visited.
   useEffect(() => {
     if (loggedIn) trackStart();
+  }, [loggedIn]);
+  // A parent's notification about another of their children (/?tab=grades&child=…) switches to that child.
+  useEffect(() => {
+    if (loggedIn) followChildLink();
   }, [loggedIn]);
   useEffect(() => {
     if (loggedIn && screen) trackScreen(screen.tab);

@@ -1,5 +1,5 @@
 import { MoveCard } from "./Move";
-import { createContext, memo, useContext, type ReactNode, type Ref } from "react";
+import { createContext, memo, useContext, useState, type ReactNode, type Ref } from "react";
 import { api, cache, type CanteenResponse, type GradesResponse, type ProjectsResponse, type TimetableResponse, type UpcomingTests } from "./api";
 import { TEST_KINDS } from "../shared/tests";
 import { forMe, groupsOf, permanentKey } from "./Tests";
@@ -19,6 +19,8 @@ import { AbsenceIcon, CalendarIcon, DoorIcon, DumbbellIcon, GearIcon, TeacherIco
 import { Chevron } from "./ui";
 
 import { homeOrder, type Part, type Tab } from "./sections";
+import { shownSubject } from "./subjectNames";
+import { currentChild, parentOf, switchChild } from "./parent";
 import { useUi } from "./theme";
 
 const SOON = 3 * 60; // the home card names the next lesson only within 3 hours of it; before that it shows the day
@@ -58,6 +60,7 @@ export const Home = memo(function Home({ onOpen, onError, homeRef }: {
             <span className="brand-mark" aria-label="openKYBERNA">
               open<b>KYBERNA</b>
             </span>
+            <ChildChip />
             <span className="brand-date">{new Date().toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Prague" })}</span>
           </header>
           <MoveCard />
@@ -241,13 +244,13 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
     meta = `${lessons.length} ${plural(lessons.length, "hodina", "hodiny", "hodin")}`;
   } else if (current) {
     eyebrow = `Teď · končí ${inMinutes(minutes(current.end) - now)}`;
-    title = current.subject;
+    title = shownSubject(current.subject);
     room = roomLabel(current);
-    meta = next ? `Pak ${next.subject} · ${roomLabel(next)}` : "Poslední hodina";
+    meta = next ? `Pak ${shownSubject(next.subject)} · ${roomLabel(next)}` : "Poslední hodina";
     progress = (now - minutes(current.start)) / (minutes(current.end) - minutes(current.start));
   } else if (next && live) {
     eyebrow = `Další · ${inMinutes(minutes(next.start) - now)}`;
-    title = next.subject;
+    title = shownSubject(next.subject);
     room = roomLabel(next);
     meta = `${next.start}–${next.end} · ${next.teacher}`;
   }
@@ -266,7 +269,7 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
           {lessons.map((l) => (
             <span key={l.start} className="day-row">
               <span className="day-time">{l.start}</span>
-              <span className="day-subject">{l.subject}</span>
+              <span className="day-subject">{shownSubject(l.subject)}</span>
               <span className={`day-room ${isOnline(l) ? "online" : ""}`}>{roomLabel(l)}</span>
             </span>
           ))}
@@ -449,5 +452,40 @@ function ProjectsTile({ onOpen }: { onOpen: (tab: Tab) => void }) {
       sub={mine?.name ?? "Projektové dny"}
       onOpen={onOpen}
     />
+  );
+}
+
+/** A parent's account: whose timetable and grades these are, and (with more children) a switch to another. */
+function ChildChip() {
+  const p = parentOf();
+  const kid = currentChild();
+  const [busy, setBusy] = useState(false);
+  if (!p || !kid) return null;
+  const many = p.children.length > 1;
+  return (
+    <span className={`child-chip ${many ? "many" : ""} ${busy ? "busy" : ""}`}>
+      <span className="child-dot" aria-hidden="true">{kid.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+      <span className="child-name">{kid.first}</span>
+      {many && (
+        <>
+          <Chevron dir="down" />
+          <select
+            aria-label="Vybrat dítě"
+            value={kid.id}
+            disabled={busy}
+            onChange={(e) => {
+              setBusy(true);
+              switchChild(e.target.value).catch(() => setBusy(false));
+            }}
+          >
+            {p.children.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+    </span>
   );
 }

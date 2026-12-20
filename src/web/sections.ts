@@ -1,4 +1,5 @@
 import { cache } from "./api";
+import { isParent } from "./parent";
 
 /** Every part of the app. "more" is the tab bar's overflow list, "settings" has no place in the custom orders. */
 export type Tab = "timetable" | "lunch" | "gym" | "rooms" | "teachers" | "tests" | "grades" | "absence" | "projects" | "finance" | "trips" | "friends" | "holidays" | "settings" | "more";
@@ -31,10 +32,18 @@ export const HOME_DEFAULT: Part[] = ["grades", "tests", "absence", "lunch", "roo
 export const TABS_DEFAULT: Part[] = ["timetable", "lunch", "grades", "tests", "absence", "gym", "rooms", "teachers", "trips", "friends", "holidays", "projects", "finance"];
 export const TAB_SLOTS = 4;
 
+/**
+ * What a parent sees: the child's timetable, grades and lunches, and the school's own pages. Not the students'
+ * things (tests the class shares, friends, trips, the gym, free rooms) nor, for now, absence, money and projects:
+ * a parent's SIS shows those on other pages that the app doesn't read yet.
+ */
+export const PARENT_PARTS: Part[] = ["timetable", "grades", "lunch", "teachers", "holidays"];
+
 /** A saved order, repaired: unknown ids dropped, parts added in a later version appended. */
 function load(key: string, all: Part[]): Part[] {
-  const saved = (cache.get<string[]>(key) ?? []).filter((s): s is Part => all.includes(s as Part));
-  return [...new Set([...saved, ...all])];
+  const allowed = isParent() ? all.filter((p) => PARENT_PARTS.includes(p)) : all;
+  const saved = (cache.get<string[]>(key) ?? []).filter((s): s is Part => allowed.includes(s as Part));
+  return [...new Set([...saved, ...allowed])];
 }
 
 export const homeOrder = () => load("homeOrder", HOME_DEFAULT);

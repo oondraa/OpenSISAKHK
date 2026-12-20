@@ -102,6 +102,36 @@ export function parseTimetable(html: string, weekStart: string): Day[] {
   return days;
 }
 
+export interface Child {
+  /** SIS user id of the student (the same id their own timetable uses). */
+  id: string;
+  name: string;
+}
+
+/**
+ * The parent's "Výběr studenta" page (`/Classification/Parent`): a link per child to `StudentMark/{id}`. The link
+ * text is the child's name or SIS login ("novak.jan"), which is turned into "Jan Novak".
+ */
+export function parseChildren(html: string): Child[] {
+  const out: Child[] = [];
+  for (const a of parse(html).querySelectorAll("a")) {
+    const id = a.getAttribute("href")?.match(/\/Classification\/StudentMark\/(\d+)/i)?.[1];
+    if (!id || out.some((c) => c.id === id)) continue;
+    const raw = text(a) || text(a.closest("tr")) || id;
+    out.push({ id, name: prettyLogin(raw) });
+  }
+  return out;
+}
+
+/** "zajicek.ondrej" → "Ondrej Zajicek"; real names are left as they are. */
+export function prettyLogin(raw: string): string {
+  const s = raw.replace(/\s+/g, " ").trim();
+  const m = s.match(/^([a-z\u00C0-\u017F-]+)\.([a-z\u00C0-\u017F-]+)\d*$/i);
+  if (!m) return s;
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  return `${cap(m[2])} ${cap(m[1])}`;
+}
+
 export function extractUserId(html: string): string | null {
   return html.match(/userid:\s*(\d+)/)?.[1] ?? null;
 }

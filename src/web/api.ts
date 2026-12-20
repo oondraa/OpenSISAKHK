@@ -40,7 +40,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   login: (username: string, password: string) =>
-    call<{ ok: true }>("/login", {
+    call<{ ok: true; parent?: Me["parent"] }>("/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ username, password }),
@@ -64,6 +64,7 @@ export const api = {
   absence: () => call<Absence>("/absence"),
   me: () => call<Me>("/me"),
   setClass: (cls: string) => post("/me/class", { cls }),
+  setChild: (id: string) => post("/me/child", { id }),
   lunch: () => call<LunchResponse>("/lunch"),
   canteen: () => call<CanteenResponse>("/canteen"),
   /** Canteen crowd forecast from OpenŠtudent (from timetables, not a live count). */
@@ -122,6 +123,8 @@ export interface Me {
   strava: boolean;
   /** The owner: Settings links to the admin panel. */
   admin?: boolean;
+  /** Signed in with a parent's SIS account: their children and the one shown now (SIS ids). */
+  parent?: { child: string; children: { id: string; name: string }[] };
 }
 
 function post(path: string, body: unknown) {
@@ -148,6 +151,16 @@ export const cache = {
       /* storage full or blocked */
     }
     return true;
+  },
+  /** Removes the stored values whose key starts with one of `prefixes`. */
+  drop(...prefixes: string[]) {
+    try {
+      Object.keys(localStorage)
+        .filter((k) => prefixes.some((p) => k.startsWith(`osis:${p}`)))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
   },
   clear() {
     try {

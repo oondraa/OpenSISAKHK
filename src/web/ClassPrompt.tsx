@@ -7,7 +7,7 @@ import { useCachedFetch } from "./useFetch";
 /** Asks for the class once, when the database doesn't have it yet: suggests a guess from the timetable to confirm or change. */
 export function ClassPrompt({ onError }: { onError: (e: unknown) => boolean }) {
   const me = useCachedFetch<Me>("me", api.me, onError);
-  const ask = !me.loading && me.data?.class === null; // undefined = an old cached answer, wait for the fresh one
+  const ask = !me.loading && me.data?.class === null && !me.data.parent; // a parent has no class of their own // undefined = an old cached answer, wait for the fresh one
   const [guess, setGuess] = useState<string | null | undefined>(undefined);
   const [chosen, setChosen] = useState<string | null>(null);
   const [state, setState] = useState<"open" | "busy" | "error" | "closed">("open");

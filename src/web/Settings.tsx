@@ -13,6 +13,8 @@ import { BugIcon, CoffeeIcon, GradesIcon, TAB_ICONS } from "./icons";
 import { ReportSheet } from "./Report";
 import { SqPlaces } from "./SqPlaces";
 import { currentSubscription, disableNotifications, enableNotifications } from "./pushState";
+import { switchChild } from "./parent";
+import { fullNames, setFullNames } from "./subjectNames";
 
 type PushState = "unsupported" | "denied" | "off" | "on" | "busy";
 
@@ -34,6 +36,9 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
   const [push, setPush] = useState<PushState>("busy");
   const [pushMsg, setPushMsg] = useState<string | null>(null);
   const [watching, setWatching] = useState<boolean | null>(null);
+  const [full, setFull] = useState(fullNames);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const parent = me.data?.parent;
   // One switch for everything: push on this device + background checks of timetable, grades and absence.
   const notifications = push === "on" && (watching ?? me.data?.watching ?? false);
 
@@ -79,8 +84,8 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
             </span>
           )}
           <div>
-            <p className="profile-name">{me.data?.name ?? "Přihlášený student"}</p>
-            <p className="profile-meta">{myClass ? `${myClass} · ` : ""}Přihlášeno přes SIS SSAKHK</p>
+            <p className="profile-name">{me.data?.name ?? (parent ? "Přihlášený rodič" : "Přihlášený student")}</p>
+            <p className="profile-meta">{parent ? "Rodičovský účet · " : myClass ? `${myClass} · ` : ""}Přihlášeno přes SIS SSAKHK</p>
           </div>
         </div>
 
@@ -108,7 +113,38 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
           )}
         </Section>
 
-        <Section>
+        {parent ? (
+          <Section
+            title={parent.children.length > 1 ? "Děti" : "Dítě"}
+            footer={
+              parent.children.length > 1
+                ? "Rozvrh, známky i notifikace jsou vždycky pro vybrané dítě. Přepnout jde i nahoře na ploše."
+                : "Rozvrh a známky jsou vašeho dítěte, tak jak je vidíte v SIS. Další děti se tu objeví samy."
+            }
+          >
+            {parent.children.map((k) => (
+              <button
+                key={k.id}
+                className="row more-row child-row"
+                aria-pressed={k.id === parent.child}
+                disabled={!!switching}
+                onClick={() => {
+                  if (k.id === parent.child) return;
+                  setSwitching(k.id);
+                  switchChild(k.id).catch((e) => (onError(e), setSwitching(null)));
+                }}
+              >
+                <span className="avatar avatar-fallback child-avatar" aria-hidden="true">
+                  {k.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
+                </span>
+                <span className="row-main">
+                  <span className="row-title">{k.name}</span>
+                </span>
+                {switching === k.id ? <span className="row-value">…</span> : k.id === parent.child && <span className="row-check" aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </Section>
+        ) : <Section>
           <label className="row">
             <span className="row-title">Třída</span>
             <select
@@ -134,7 +170,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
               ))}
             </select>
           </label>
-        </Section>
+        </Section>}
 
         <Section title="Vzhled" footer={desktop ? "Auto: podle nastavení systému." : "Auto: podle nastavení systému. Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
           <div className="row">
@@ -151,6 +187,18 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
                 { value: "light", label: "Světlý" },
                 { value: "system", label: "Auto" },
               ]}
+            />
+          </div>
+          <div className="row">
+            <span className="row-title">Celé názvy předmětů</span>
+            <Switch
+              label="Celé názvy předmětů v rozvrhu"
+              checked={full}
+              onChange={(on) => {
+                setFullNames(on);
+                setFull(on);
+                onOrder();
+              }}
             />
           </div>
           {!desktop && <div className="row">
@@ -207,11 +255,13 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
               : push === "denied"
                 ? "Notifikace jsou v prohlížeči zakázané. Povol je v nastavení prohlížeče pro tuhle stránku."
                 : (pushMsg ??
-                  "Přijde ti zpráva, když se ti změní rozvrh (i když ho škola přepíše ve 3 ráno), přibude známka nebo absence. Aby to server mohl hlídat, i když appku nemáš otevřenou, uloží si tvoje přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže.")
+                  (parent
+                    ? "Přijde vám zpráva, když dítěti přibude známka nebo se mu změní rozvrh. Aby to server mohl hlídat, i když aplikaci nemáte otevřenou, uloží si vaše přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže."
+                    : "Přijde ti zpráva, když se ti změní rozvrh (i když ho škola přepíše ve 3 ráno), přibude známka nebo absence. Aby to server mohl hlídat, i když appku nemáš otevřenou, uloží si tvoje přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže."))
           }
         >
           <div className="row">
-            <span className="row-title">Rozvrh, známky a absence</span>
+            <span className="row-title">{parent ? "Rozvrh a známky" : "Rozvrh, známky a absence"}</span>
             <Switch
               label="Notifikace o změnách rozvrhu, nových známkách a absenci"
               checked={notifications}
@@ -228,7 +278,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
 
         <StravaSection connected={me.data?.strava ?? false} onError={onError} />
 
-        <SqPlaces />
+        {!parent && <SqPlaces />}
 
         <Section title="Soukromí">
           <div className="privacy">

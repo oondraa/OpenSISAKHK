@@ -1,5 +1,6 @@
 import type { Jar } from "./sis";
 import type { StravaCred } from "./strava";
+import type { Child } from "./parse";
 
 // The session lives only inside this encrypted cookie on the student's device; the server stores none of it
 // (except the sealed login and SIS session of students who opt in to grade/absence notifications, see migrations/0003
@@ -7,7 +8,10 @@ import type { StravaCred } from "./strava";
 // The credentials are kept so an expired SIS session can be renewed silently instead of logging the user out.
 export interface Session {
   jar: Jar;
+  /** Who this is in the database: the SIS user id, for a parent "p:" + their SIS login (see parentId). */
   userId: string;
+  /** A parent's account: the students it may see and the one shown now (their SIS ids). */
+  parent?: { children: Child[]; child: string };
   cred: { u: string; p: string };
   /** Canteen login (Strava.cz), only once connected in Settings. Same rules: lives only in this cookie. */
   strava?: StravaCred;
@@ -96,3 +100,9 @@ export async function unseal<T = Session>(token: string, secret: string, purpose
     return null;
   }
 }
+
+/** A parent's database id. Not their child's SIS id: the child may use the app too, with their own push and checks. */
+export const parentId = (login: string) => `p:${login.trim().toLowerCase()}`;
+
+/** The SIS id whose timetable and grades the session shows: the student, or the parent's chosen child. */
+export const sisId = (s: Session) => s.parent?.child ?? s.userId;
