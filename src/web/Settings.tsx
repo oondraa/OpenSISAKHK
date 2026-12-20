@@ -119,7 +119,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
             footer={
               parent.children.length > 1
                 ? "Rozvrh, známky i notifikace jsou vždycky pro vybrané dítě. Přepnout jde i nahoře na ploše."
-                : "Rozvrh a známky jsou vašeho dítěte, tak jak je vidíte v SIS. Další děti se tu objeví samy."
+                : "Rozvrh, známky i absence jsou vašeho dítěte, tak jak je vidíte v SIS. Další děti se tu objeví samy."
             }
           >
             {parent.children.map((k) => (
@@ -256,12 +256,12 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
                 ? "Notifikace jsou v prohlížeči zakázané. Povol je v nastavení prohlížeče pro tuhle stránku."
                 : (pushMsg ??
                   (parent
-                    ? "Přijde vám zpráva, když dítěti přibude známka nebo se mu změní rozvrh. Aby to server mohl hlídat, i když aplikaci nemáte otevřenou, uloží si vaše přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže."
+                    ? "Přijde vám zpráva, když dítěti přibude známka nebo absence, nebo se mu změní rozvrh. Aby to server mohl hlídat, i když aplikaci nemáte otevřenou, uloží si vaše přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže."
                     : "Přijde ti zpráva, když se ti změní rozvrh (i když ho škola přepíše ve 3 ráno), přibude známka nebo absence. Aby to server mohl hlídat, i když appku nemáš otevřenou, uloží si tvoje přihlášení do SIS zašifrované. Vypnutím nebo odhlášením se smaže."))
           }
         >
           <div className="row">
-            <span className="row-title">{parent ? "Rozvrh a známky" : "Rozvrh, známky a absence"}</span>
+            <span className="row-title">Rozvrh, známky a absence</span>
             <Switch
               label="Notifikace o změnách rozvrhu, nových známkách a absenci"
               checked={notifications}

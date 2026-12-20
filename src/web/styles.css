@@ -1829,3 +1829,5 @@ img.sq-icon { background: #fff; }
 .child-row[aria-pressed="true"] .row-title { font-weight: 700; }
 /* With a parent's child chip there's no room for the date in a phone's header: the chip matters more. */
 @media (max-width: 520px) { .brand-bar:has(.child-chip) .brand-date { display: none; } .brand-bar .child-chip { margin-right: 0; } }
+/* A parent's view of an online lesson: the word, no Meet button. */
+.tt-room.tt-online-room { color: var(--teal); font-weight: 700; }

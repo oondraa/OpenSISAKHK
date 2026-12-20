@@ -88,6 +88,11 @@ export async function childrenOf(jar: Jar): Promise<Child[] | null> {
 /** A parent's view of one student's grades (the same panels as `/Classification/Student`). */
 export const studentMarkPath = (studentId: string) => `/Classification/StudentMark/${encodeURIComponent(studentId)}`;
 
+/** A student's absence by id (a parent's "Absence"; the same page as `/Absent/My`). */
+export const studentAbsencePath = (studentId: string) => `/Absent/Student/${encodeURIComponent(studentId)}`;
+/** A student's money by id (a parent's "Finance"; the same page as `/Finance/Info`). */
+export const studentFinancePath = (studentId: string) => `/Finance/Info/${encodeURIComponent(studentId)}`;
+
 /** GET an authenticated page. Throws SessionExpired when SIS bounces to the login page. */
 export async function get(jar: Jar, path: string): Promise<{ html: string; changed: boolean }> {
   const { res, changed } = await request(jar, path);

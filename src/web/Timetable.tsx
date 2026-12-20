@@ -15,6 +15,7 @@ import { useFriendWeeks } from "./friendsData";
 import { hhmm as clock, together, type Together } from "../shared/together";
 import { dayOff, eventsOn, onlineDay, projectDay, type DayOff } from "../shared/schoolYear";
 import { fullNames, shownSubject } from "./subjectNames";
+import { isParent } from "./parent";
 import { subjectName } from "../shared/subjects";
 import { DayOffCard, EventChips, OnlineBanner, ProjectDayCard, dayMark } from "./SchoolCalendar";
 
@@ -490,6 +491,7 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
   const tag0 = l.cancelled ? "odpadá" : replaced ? (was!.some((o) => o.subject === l.subject) ? "změna" : "náhrada") : l.added ? "přidaná" : l.changed ? "změna" : "";
   // SIS marks every lesson moved online as changed (the room became "dom"): that change is the online look itself.
   const tag = online && tag0 === "změna" ? "" : tag0;
+  const parent = isParent();
   const body = (
     <>
       <span className={`tt-period ${period.length > 2 ? "range" : ""}`}>{period}</span>
@@ -516,7 +518,9 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
           </span>
         ))}
       </span>
-      {online ? (
+      {online && parent ? (
+        <span className="tt-room tt-online-room">Online</span>
+      ) : online ? (
         <span className="tt-room tt-meet-space" />
       ) : (
         <span className="tt-room">{l.room}</span>
@@ -526,7 +530,8 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
   // The Meet button sits over the row (not inside it: a link can't go in a link or a button), in the room's place.
   // SIS often has no link for a lesson moved online: then Meet's home page, which lists the day's meetings
   // from the student's Google Calendar.
-  const meet = online && (
+  // A parent isn't in the lesson: only that it's taught online, no way in.
+  const meet = online && !parent && (
     <a className="tt-meet" href={l.meet ?? "https://meet.google.com/"} target="_blank" rel="noreferrer" aria-label={`${l.subject}, připojit se na Google Meet`}>
       <MeetLogo />
       <span>Připojit</span>
@@ -541,7 +546,7 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
             <div className={cls}>{body}</div>
             {meet}
           </div>
-        ) : l.meet ? (
+        ) : l.meet && !parent ? (
           <a className={cls} href={l.meet} target="_blank" rel="noreferrer" aria-label={`${l.subject}, otevřít Meet`}>
             {body}
           </a>
@@ -575,7 +580,7 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
                 </dd>
               </div>
             ))}
-            {l.meet && !online && (
+            {l.meet && !online && !parent && (
               <a className="tt-change-link" href={l.meet} target="_blank" rel="noreferrer">
                 Otevřít Meet
               </a>

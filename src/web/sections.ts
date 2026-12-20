@@ -34,10 +34,10 @@ export const TAB_SLOTS = 4;
 
 /**
  * What a parent sees: the child's timetable, grades and lunches, and the school's own pages. Not the students'
- * things (tests the class shares, friends, trips, the gym, free rooms) nor, for now, absence, money and projects:
- * a parent's SIS shows those on other pages that the app doesn't read yet.
+ * things (tests the class shares, friends, trips, the gym, free rooms, project choices). Absence and money come
+ * from the pages SIS keeps per student (/Absent/Student/{id}, /Finance/Info/{id}).
  */
-export const PARENT_PARTS: Part[] = ["timetable", "grades", "lunch", "teachers", "holidays"];
+export const PARENT_PARTS: Part[] = ["timetable", "grades", "absence", "lunch", "finance", "teachers", "holidays"];
 
 /** A saved order, repaired: unknown ids dropped, parts added in a later version appended. */
 function load(key: string, all: Part[]): Part[] {

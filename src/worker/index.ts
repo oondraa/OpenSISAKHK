@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { absenceStudentId, parseAbsence, parseElections, parseFinance, parseGrades, parseProfile, parseProjectChoices, parseProjects, parseTimetable } from "./parse";
 import { CLASSES } from "../shared/schoolOcr";
-import { BadCredentials, SessionExpired, get, getBinary, login, post, studentMarkPath, timetablePath, type Jar } from "./sis";
+import { BadCredentials, SessionExpired, get, getBinary, login, post, studentAbsencePath, studentFinancePath, studentMarkPath, timetablePath, type Jar } from "./sis";
 import { parentId, seal, sisId, unseal, type Session } from "./session";
 import { SCHOOL_FILES, fetchSchoolImage, isTick, schoolWeeks, sha256 } from "./school";
 import { isPushEndpoint, sendPush } from "./push";
@@ -359,7 +359,7 @@ app.get("/handoff/:id", async (c) => {
 
 // ---------- authenticated ----------
 
-const STUDENT_ONLY = /^\/api\/(tests|friends|after-school|absence|finance|projects|me\/class|me\/photo)(\/|$)/;
+const STUDENT_ONLY = /^\/api\/(tests|friends|after-school|projects|me\/class|me\/photo)(\/|$)/;
 
 app.use("/*", async (c, next) => {
   const s = await unsealCookie(c);
@@ -629,7 +629,7 @@ app.post("/canteen/order", async (c) => {
  */
 app.get("/finance", async (c) => {
   const html = await withSis(c, async (s) => {
-    const { html, changed } = await get(s.jar, "/Finance/Info");
+    const { html, changed } = await get(s.jar, s.parent ? studentFinancePath(s.parent.child) : "/Finance/Info");
     return { value: html, changed };
   });
   c.header("cache-control", "no-store");
@@ -803,9 +803,11 @@ app.get("/grades", async (c) => {
 
 app.get("/absence", async (c) => {
   const { page, summary } = await withSis(c, async (s) => {
-    const page = await get(s.jar, "/Absent/My");
+    const page = await get(s.jar, s.parent ? studentAbsencePath(s.parent.child) : "/Absent/My");
     // The page ships its summary table empty and loads it with this POST.
     const id = absenceStudentId(page.html);
+    // A parent's page must be about the chosen child, never anyone else.
+    if (s.parent && id !== s.parent.child) throw new Error("SIS absence page is not the chosen child's");
     const summary = id ? await post(s.jar, "/Absent/SumarizedData", { StudentID: id }) : { html: "", changed: false };
     return { value: { page: page.html, summary: summary.html }, changed: page.changed || summary.changed };
   });

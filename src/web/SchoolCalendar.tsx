@@ -4,6 +4,7 @@ import { api, type ProjectsResponse } from "./api";
 import { useCachedFetch } from "./useFetch";
 import { WEEKDAYS, todayPrague, weekdayIndex } from "./time";
 import { MeetLogo } from "./icons";
+import { isParent } from "./parent";
 
 export const MONTHS = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
 export const dm = (iso: string) => `${Number(iso.slice(8))}. ${Number(iso.slice(5, 7))}.`;
@@ -209,9 +210,12 @@ export function ProjectDayCard({ date, compact = false }: { date: string; compac
 export function OnlineBanner({ date }: { date: string }) {
   const o = onlineDay(date);
   if (!o) return null;
+  // For a parent the same strip, but not a way into the lessons.
+  const Tag = isParent() ? "div" : "a";
+  const link = isParent() ? {} : { href: "https://meet.google.com/", target: "_blank", rel: "noreferrer" };
   return (
-    <a className="cal-online" href="https://meet.google.com/" target="_blank" rel="noreferrer">
-      <MeetLogo />
+    <Tag className="cal-online" {...link}>
+      {!isParent() && <MeetLogo />}
       <span className="cal-online-title">
         Online<span className="long"> výuka</span>
       </span>
@@ -222,7 +226,7 @@ export function OnlineBanner({ date }: { date: string }) {
         <span className="short">/</span>
         {o.of}
       </span>
-    </a>
+    </Tag>
   );
 }
 

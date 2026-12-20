@@ -6,7 +6,7 @@
 // Env: API_URL, INGEST_TOKEN, VAPID_PUBLIC_KEY, VAPID_PRIVATE_JWK
 import { absenceMessage, compare, compareTimetable, gradesMessage, timetableMessage, type Seen } from "../src/shared/watch";
 import { parseAbsence, parseGrades, parseTimetable } from "../src/worker/parse";
-import { BadCredentials, SessionExpired, childrenOf, get, login, studentMarkPath, timetablePath, type Jar } from "../src/worker/sis";
+import { BadCredentials, SessionExpired, childrenOf, get, login, studentAbsencePath, studentMarkPath, timetablePath, type Jar } from "../src/worker/sis";
 import type { Absence, Child } from "../src/worker/parse";
 import { subjectName } from "../src/shared/subjects";
 import { addDays, mondayOf, todayPrague } from "../src/web/time";
@@ -30,7 +30,7 @@ interface ParentSeen {
 }
 
 const isParent = (w: Watcher) => w.userId.startsWith("p:");
-/** Parents don't get absences (SIS shows them on other pages, not read yet). */
+/** A parent's absence page that doesn't open: grades and the timetable are still checked. */
 const NO_ABSENCE: Absence = { subjects: [], total: null, missed: [] };
 
 const { watchers } = await getInternal<{ watchers: Watcher[] }>("/watchers");
@@ -54,7 +54,12 @@ async function notify(w: Watcher, payload: Parameters<typeof sendPush>[1]) {
 /** Grades, absences and two weeks of timetable. `get` keeps the jar's cookies up to date as SIS renews them. */
 async function loadStudent(jar: Jar, userId: string, parent: boolean) {
   const grades = parseGrades((await get(jar, parent ? studentMarkPath(userId) : "/Classification/Student")).html);
-  const absence = parent ? NO_ABSENCE : parseAbsence((await get(jar, "/Absent/My")).html);
+  const absence = parent
+    ? await get(jar, studentAbsencePath(userId)).then((p) => parseAbsence(p.html)).catch((e) => {
+        if (e instanceof SessionExpired) throw e;
+        return NO_ABSENCE;
+      })
+    : parseAbsence((await get(jar, "/Absent/My")).html);
   const days = [];
   for (const week of [monday, addDays(monday, 7)]) days.push(...parseTimetable((await get(jar, timetablePath(userId, week))).html, week));
   return { grades, absence, days };
@@ -107,7 +112,7 @@ async function check(w: Watcher) {
       const changes = kid ? t.changes.map((c) => (c.lesson ? { ...c, lesson: { ...c.lesson, subject: subjectName(c.lesson.subject) } } : c)) : t.changes;
       if (changes.length) await notify(w, forKid(timetableMessage(changes, today), kid, many));
       if (r.grades.length) await notify(w, forKid(gradesMessage(r.grades), kid, many));
-      if (r.missed.length) await notify(w, absenceMessage(r.missed));
+      if (r.missed.length) await notify(w, forKid(absenceMessage(r.missed), kid, many));
       const next = { ...r.next, t: t.next };
       if (kid) kids[kid.id] = next;
       else seen[w.userId] = next;
