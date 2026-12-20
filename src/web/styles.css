@@ -444,6 +444,34 @@ a.tt-row:active { background-color: var(--fill); transition-duration: 0ms; }
 .tt-row.lunch.past .tt-room { color: var(--text-2); }
 .tt-row.lunch.now { background: color-mix(in srgb, var(--green) 14%, transparent); }
 .tt-row.lunch.now::before { background: var(--green); }
+/* Online lesson (SIS room "dom"): a teal wash and leading bar, an "Online výuka" tag, and a white Meet button where
+   the room goes. The button lies over the row (.tt-meet-wrap) and the room slot keeps its width (.tt-meet-space). */
+.tt-row.online { background: color-mix(in srgb, var(--teal) 14%, var(--surface)); }
+.tt-row.online:not(.now)::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--teal); }
+.tt-row.online .tt-period { color: var(--teal); }
+.tt-row.online.past { background: color-mix(in srgb, var(--teal) 6%, var(--surface)); }
+.tt-row.online.past::before { background: var(--text-3); }
+.tt-row.online.past .tt-period { color: var(--text-3); }
+.tag.tag-online { flex: none; background: color-mix(in srgb, var(--teal) 22%, transparent); color: color-mix(in srgb, var(--teal) 72%, var(--text)); }
+.tt-row.past .tag-online { background: var(--fill); color: var(--text-2); }
+.tt-online-room { color: var(--teal); font-family: inherit; font-size: 0.9375rem; font-weight: 700; }
+.tt-meet-wrap { position: relative; }
+.tt-meet-space { width: 7.25rem; }
+.tt-meet {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 7.25rem; height: 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 99px;
+  background: #fff; color: #1f1f1f; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); font-size: 0.9375rem; font-weight: 700; text-decoration: none;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.tt-meet:active { transform: translateY(-50%) scale(0.96); }
+.tt-meet .meet-logo { width: 22px; height: 18px; flex: none; }
+:root[data-theme="light"] .tt-meet { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.12); }
+.week-day .tt-meet-space { width: 2.25rem; }
+.week-day .tt-meet { right: 8px; width: 2.25rem; height: 2.25rem; }
+.week-day .tt-meet > span { display: none; }
+.week-day .tt-online-room { font-size: 0.75rem; }
+.week-day .tt-subject .tag-online { display: none; }
+
 /* Free time between blocks: one quiet line, aligned with the subjects. */
 .tt-free { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 6px calc(10px + 2rem + 12px); font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
 .tt-free small { font-size: 0.75rem; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -1476,6 +1504,8 @@ img.sq-icon { background: #fff; }
 [data-ui="new"] .tt-row.now :is(*, .tt-period, .tt-room, .tt-meta) { color: #000; }
 [data-ui="new"] .tt-row.now::before { display: none; }
 [data-ui="new"] .tt-row.lunch.now { background: var(--green); }
+[data-ui="new"] .tt-row.online.now { background: var(--teal); }
+[data-ui="new"] .tt-row.online.now .tag-online { background: rgba(0, 0, 0, 0.16); }
 [data-ui="new"] .tt-block > li + li > .tt-row::after, [data-ui="new"] :is(.list > * + *, .list > * + * > .row:first-child)::before { left: 0; height: 3px; background: #000; }
 /* Scrollbars: thin, dark, no track; a light grey thumb that turns ember while dragged. */
 * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
@@ -1515,6 +1545,7 @@ img.sq-icon { background: #fff; }
 .day-time { font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 0.9375rem; }
 .day-subject { font-weight: 700; font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .day-room { color: var(--text-2); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.day-room.online { color: var(--teal); font-weight: 700; }
 .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 0 2px; }
 .dh-name { color: var(--text); font-family: var(--display); font-size: 1.75rem; line-height: 1; }
 .day-span { color: var(--text-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; font-weight: 600; }

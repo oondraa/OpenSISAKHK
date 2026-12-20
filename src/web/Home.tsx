@@ -5,7 +5,7 @@ import { TEST_KINDS } from "../shared/tests";
 import { forMe, groupsOf, permanentKey } from "./Tests";
 import type { Absence, Day } from "../worker/parse";
 import { PERIODS, type Cell } from "../shared/schoolOcr";
-import { held, startDay } from "./Timetable";
+import { held, isOnline, roomLabel, startDay } from "./Timetable";
 import { autoPeriod, roomsKey } from "./Rooms";
 import { allRooms, freeRooms } from "./freeRooms";
 import type { SchoolWeeks } from "./school";
@@ -238,13 +238,13 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
   } else if (current) {
     eyebrow = `Teď · končí ${inMinutes(minutes(current.end) - now)}`;
     title = current.subject;
-    room = current.room;
-    meta = next ? `Pak ${next.subject} · ${next.room}` : "Poslední hodina";
+    room = roomLabel(current);
+    meta = next ? `Pak ${next.subject} · ${roomLabel(next)}` : "Poslední hodina";
     progress = (now - minutes(current.start)) / (minutes(current.end) - minutes(current.start));
   } else if (next && live) {
     eyebrow = `Další · ${inMinutes(minutes(next.start) - now)}`;
     title = next.subject;
-    room = next.room;
+    room = roomLabel(next);
     meta = `${next.start}–${next.end} · ${next.teacher}`;
   }
 
@@ -263,7 +263,7 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
             <span key={l.start} className="day-row">
               <span className="day-time">{l.start}</span>
               <span className="day-subject">{l.subject}</span>
-              <span className="day-room">{l.room}</span>
+              <span className={`day-room ${isOnline(l) ? "online" : ""}`}>{roomLabel(l)}</span>
             </span>
           ))}
         </span>

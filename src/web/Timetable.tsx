@@ -10,7 +10,7 @@ import { WEEKDAYS, addDays, defaultSchoolDay, inMinutes, longDate, minutes, mond
 import { useCachedFetch } from "./useFetch";
 import { PERIODS } from "../shared/schoolOcr";
 import { useDesktop, useNow, useScrollToFocus } from "./hooks";
-import { CalendarOffIcon, SunIcon, UtensilsIcon } from "./icons";
+import { CalendarOffIcon, MeetLogo, SunIcon, UtensilsIcon } from "./icons";
 import { useFriendWeeks } from "./friendsData";
 import { hhmm as clock, together, type Together } from "../shared/together";
 
@@ -349,11 +349,11 @@ function NowCard({ current, next, now }: { current?: Lesson; next?: Lesson; now:
         <p className="eyebrow">{current ? `Teď · končí ${inMinutes(minutes(current.end) - now)}` : `Další · ${inMinutes(minutes(l.start) - now)}`}</p>
         <div className="now-main">
           <span className="now-subject">{l.subject}</span>
-          <span className="now-room">{l.room}</span>
+          <span className="now-room">{roomLabel(l)}</span>
         </div>
         <p className="now-meta">
           {l.teacher} · {l.start}–{l.end}
-          {current && next && ` · pak ${next.subject} v ${next.room}`}
+          {current && next && ` · pak ${next.subject} ${isOnline(next) ? "online" : `v ${next.room}`}`}
         </p>
         {current && (
           <div className="now-progress" aria-hidden="true">
@@ -383,6 +383,11 @@ function changeLines(l: Lesson, was?: Lesson[]): { label: string; from?: string;
   return [{ label: "Změna", to: "SIS u hodiny hlásí změnu, ale neuvádí, co bylo původně" }];
 }
 
+/** A lesson taught from home: SIS puts "dom" where the room goes. */
+export const isOnline = (l: Pick<Lesson, "room">) => /^dom$/i.test(l.room.trim());
+/** The room as the app shows it: "Online" for a lesson from home. */
+export const roomLabel = (l: Pick<Lesson, "room">) => (isOnline(l) ? "Online" : l.room);
+
 /**
  * `was`: the cancelled lessons whose slot this one took. A changed row opens to show what's different. The class's
  * tests on the lesson show under it, in their own colour.
@@ -398,6 +403,8 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
   const tests = useContext(TestsContext).filter((t) => !l.cancelled && sameLesson(t, date, l));
   const period = periodOf(l);
   const replaced = !!was?.length;
+  // SIS writes "dom" for the room of a lesson taught from home: the row says "Online výuka" and gets a Meet button.
+  const online = !l.cancelled && isOnline(l);
   const tag = l.cancelled ? "odpadá" : replaced ? (was!.some((o) => o.subject === l.subject) ? "změna" : "náhrada") : l.added ? "přidaná" : l.changed ? "změna" : "";
   const body = (
     <>
@@ -411,6 +418,7 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
               <Chevron dir={open ? "up" : "down"} />
             </span>
           )}
+          {online && <span className="tag tag-online">Online výuka</span>}
         </span>
         <span className="tt-meta">
           {l.start}–{l.end}
@@ -424,14 +432,30 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
           </span>
         ))}
       </span>
-      <span className="tt-room">{l.room}</span>
+      {online ? (
+        <span className={`tt-room ${l.meet ? "tt-meet-space" : "tt-online-room"}`}>{l.meet ? "" : "Online"}</span>
+      ) : (
+        <span className="tt-room">{l.room}</span>
+      )}
     </>
   );
-  const cls = `tt-row ${state} ${l.cancelled ? "cancelled" : l.changed || l.added || replaced ? "changed" : ""} ${tests.length ? "has-test" : ""}`;
+  // The Meet button sits over the row (not inside it: a link can't go in a link or a button), in the room's place.
+  const meet = online && l.meet && (
+    <a className="tt-meet" href={l.meet} target="_blank" rel="noreferrer" aria-label={`${l.subject}, připojit se na Google Meet`}>
+      <MeetLogo />
+      <span>Připojit</span>
+    </a>
+  );
+  const cls = `tt-row ${state} ${online ? "online" : ""} ${l.cancelled ? "cancelled" : l.changed || l.added || replaced ? "changed" : ""} ${tests.length ? "has-test" : ""}`;
   if (!tag)
     return (
       <li ref={liRef}>
-        {l.meet ? (
+        {meet ? (
+          <div className="tt-meet-wrap">
+            <div className={cls}>{body}</div>
+            {meet}
+          </div>
+        ) : l.meet ? (
           <a className={cls} href={l.meet} target="_blank" rel="noreferrer" aria-label={`${l.subject}, otevřít Meet`}>
             {body}
           </a>
@@ -442,9 +466,12 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
     );
   return (
     <li ref={liRef}>
-      <button className={cls} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {body}
-      </button>
+      <div className="tt-meet-wrap">
+        <button className={cls} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {body}
+        </button>
+        {meet}
+      </div>
       <div className="collapse" data-open={open} inert={!open}>
         <div className="collapse-inner">
           <dl className="tt-change">
@@ -462,7 +489,7 @@ function LessonRow({ lesson: l, date, state, was, liRef }: {
                 </dd>
               </div>
             ))}
-            {l.meet && (
+            {l.meet && !online && (
               <a className="tt-change-link" href={l.meet} target="_blank" rel="noreferrer">
                 Otevřít Meet
               </a>

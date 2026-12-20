@@ -29,8 +29,8 @@ if (import.meta.env.DEV) {
   if (localStorage.getItem("osis:devMock")) {
     localStorage.setItem("osis:loggedIn", "true");
     const real = window.fetch.bind(window);
-    const lesson = (start: string, end: string, subject: string) =>
-      ({ id: null, subject, start, end, room: "", group: "", teacher: "", changed: false, cancelled: false, added: false, meet: null });
+    const lesson = (start: string, end: string, subject: string, room = "", meet: string | null = null) =>
+      ({ id: null, subject, start, end, room, group: "", teacher: "", changed: false, cancelled: false, added: false, meet });
     window.fetch = async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (!url.includes("/api/")) return real(input, init);
@@ -43,7 +43,13 @@ if (import.meta.env.DEV) {
             date: d,
             label: "",
             lunch: { start: "11:30", end: "12:20" },
-            lessons: [lesson("08:00", "08:45", "MAT"), lesson("08:55", "09:40", "CJL"), lesson("10:50", "11:35", "ANJ"), lesson("12:20", "13:05", "FYZ"), lesson("13:10", "13:55", "PRG")],
+            lessons: [
+              lesson("08:00", "08:45", "MAT", "A207"),
+              lesson("08:55", "09:40", "CJL", "dom", "https://meet.google.com/abc-defg-hij"),
+              lesson("10:50", "11:35", "ANJ", "dom", "https://meet.google.com/abc-defg-hij"),
+              lesson("12:20", "13:05", "FYZ", "dom"),
+              lesson("13:10", "13:55", "PRG", "B104"),
+            ],
           };
         });
         return new Response(JSON.stringify({ week, days }), { headers: { "content-type": "application/json" } });
