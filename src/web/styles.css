@@ -1765,3 +1765,38 @@ img.sq-icon { background: #fff; }
 .hol-in { flex: none; font-size: 0.8125rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .hol-source a { color: var(--accent-text); font-weight: 600; }
 .hol-also { font-size: 0.75rem; font-weight: 700; opacity: 0.9; }
+
+/* Učitelé → Kontakty: the staff list, a person opens to e-mail, office and the week they teach. */
+.staff-head { gap: 12px; }
+.staff-code { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--fill); font-family: var(--num); font-size: 0.875rem; font-weight: 800; letter-spacing: 0.02em; }
+.staff.open .staff-code { background: var(--accent); color: #000; }
+.staff .row-title { white-space: normal; }
+.staff-room { flex: none; font-family: var(--num); font-size: 0.9375rem; font-weight: 650; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.staff-now { flex: none; white-space: nowrap; }
+.staff-detail { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 16px 64px; }
+.staff-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.staff-mail { padding: 10px 14px; border-radius: 12px; background: var(--accent); color: #000; font-weight: 750; text-decoration: none; }
+.staff-copy { min-width: 0; max-width: 100%; padding: 10px 14px; border-radius: 12px; background: var(--fill); color: var(--text); font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-facts { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; }
+.staff-facts > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 8px; }
+.staff-facts dt { color: var(--text-2); }
+.staff-facts dd { margin: 0; font-weight: 600; }
+.staff-note { margin: 0; font-size: 0.8125rem; color: var(--text-2); }
+.tw { display: flex; flex-direction: column; gap: 8px; }
+.tw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8125rem; font-weight: 700; color: var(--text-2); }
+.tw-arrow { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--fill); color: var(--text); }
+.tw-arrow:disabled { opacity: 0.3; }
+.tw-arrow .chevron { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2.5; }
+.tw-grid { display: grid; grid-template-columns: 1.75rem repeat(var(--cols), minmax(0, 1fr)); gap: 4px; align-items: center; }
+.tw-p { text-align: center; font-family: var(--num); font-size: 0.6875rem; font-weight: 600; color: var(--text-3); }
+.tw-d { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; color: var(--text-2); }
+.tw-d.today { color: var(--accent-text); }
+.tw-cell { aspect-ratio: 1; max-height: 30px; border-radius: 7px; background: var(--fill); padding: 0; }
+.tw-cell.busy { background: var(--accent); }
+.tw-cell.busy.online { background: var(--teal); }
+.tw-cell.on { box-shadow: 0 0 0 2px var(--text); }
+.tw-pick { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 0.875rem; }
+.tw-pick > span:first-of-type { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tw-lesson { flex-basis: 100%; font-weight: 650; }
+.tw-lesson.free { color: var(--text-2); font-weight: 500; }
+.large-header > .segmented { margin-top: 12px; }

@@ -57,3 +57,15 @@ describe.skipIf(!existsSync(tuesday) || !existsSync(wednesday))("readSchoolDay r
     expect([...rooms].filter((r) => !/^(\d{3}|B1\d|[PT]0)$/.test(r))).toEqual([]);
   });
 });
+
+describe("online day (2026-12-21, every room \"dom\")", () => {
+  const f = "test/fixtures/PO1-2026-12-21-online.jpg";
+  const cells = existsSync(f) ? readSchoolDay(jpeg.decode(readFileSync(f))) : [];
+  it("reads the rooms as dom, the subjects with their group letter", () => {
+    const g3 = cells.filter((c) => c.cls === "G3" && c.period === 1);
+    expect(g3[0]).toMatchObject({ subject: "CJLp", teacher: "BO", room: "dom" });
+    const plain = cells.filter((c) => c.room && !/^B\d+$/.test(c.subject));
+    expect(plain.length).toBeGreaterThan(80);
+    expect(plain.filter((c) => c.room !== "dom").map((c) => `${c.cls}${c.period}:${c.subject}/${c.room}`)).toEqual([]);
+  });
+});

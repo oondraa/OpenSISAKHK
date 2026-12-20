@@ -1,7 +1,7 @@
 import type { Cell } from "../shared/schoolOcr";
 
 /** The sports hall and the weight room (that one has its own screen): nobody goes there to sit and study. */
-const NOT_CLASSROOMS = new Set(["T0", "P0"]);
+const NOT_CLASSROOMS = new Set(["T0", "P0", "dom"]); // "dom": taught from home
 
 /** Elective blocks (B06): the school image names the block, not the rooms its groups are spread over. */
 export const isBlock = (c: Cell) => !c.room && /^B\d+$/.test(c.subject);

@@ -88,6 +88,18 @@ if (import.meta.env.DEV) {
         const week = q.get("week") ?? "";
         return real(`https://openstudent.opensisakhk.workers.dev/api/public/timetable/${q.get("school")}/${encodeURIComponent(q.get("class") ?? "")}?week=${week}`);
       }
+      // The school timetable: the test fixtures (Monday of week 1 is the online day 21. 12.).
+      if (url.includes("/api/school/weeks")) {
+        const mon = new Date(Date.parse(`${today}T12:00:00Z`) - ((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7) * 86_400_000);
+        const iso = (n: number) => new Date(mon.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+        const first = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7 >= 5 ? 7 : 0;
+        return json({ weeks: [{ start: iso(first), end: iso(first + 6), week: 1 }, { start: iso(first + 7), end: iso(first + 13), week: 2 }] });
+      }
+      if (url.includes("/api/school/")) {
+        const file = url.match(/school\/(\w+)\.jpg/)?.[1] ?? "";
+        const local: Record<string, string> = { PO1: "PO1-2026-12-21-online", UT1: "UT1-2026-10-13", ST1: "ST1-2026-10-14" };
+        return real(`/test/fixtures/${local[file] ?? file}.jpg`);
+      }
       if (url.includes("/api/projects")) {
         const name = "Chytrý skleník s ESP32";
         return json({
