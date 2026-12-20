@@ -13,8 +13,8 @@ import { useDesktop, useNow, useScrollToFocus } from "./hooks";
 import { CalendarOffIcon, MeetLogo, SunIcon, UtensilsIcon } from "./icons";
 import { useFriendWeeks } from "./friendsData";
 import { hhmm as clock, together, type Together } from "../shared/together";
-import { dayOff, eventsOn, onlineDay, type DayOff } from "../shared/schoolYear";
-import { DayOffCard, EventChips, OnlineBanner, dayMark } from "./SchoolCalendar";
+import { dayOff, eventsOn, onlineDay, projectDay, type DayOff } from "../shared/schoolYear";
+import { DayOffCard, EventChips, OnlineBanner, ProjectDayCard, dayMark } from "./SchoolCalendar";
 
 /** Today until its last lesson is over, then the next school day: nobody opens the app to see what already was. */
 export function startDay(days: TimetableDay[] | undefined) {
@@ -120,7 +120,10 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
                   <button className="week-day-head" onClick={() => setSelected(date)}>
                     {WEEKDAYS[i]} <span>{Number(date.slice(8))}. {Number(date.slice(5, 7))}.</span>
                   </button>
-                  {day ? (
+                  {projectDay(date) ? (
+                    // A project day: the whole day is the project, whatever SIS lists.
+                    <ProjectDayCard date={date} compact />
+                  ) : day ? (
                     <DayView day={day} live={date === today} now={now} meal={lunchFor(date)} queue={crowdFor(crowd.data, date)} together={togetherFor(day)} from={from} grid scroll={false} />
                   ) : loading ? (
                     <SkeletonList count={6} />
@@ -139,6 +142,7 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
             const day = days.find((d) => d.date === date);
             const off = dayOff(date);
             if (off) return <OffDay key={date} off={off} date={date} day={day} />;
+            if (projectDay(date)) return <ProjectDayCard key={date} date={date} />;
             if (day) return <DayView key={day.date} day={day} live={day.date === today} now={now} meal={lunchFor(day.date)} queue={crowdFor(crowd.data, day.date)} together={togetherFor(day)} from={from} />;
             return loading ? <SkeletonList key={i} count={7} side /> : <Empty key={i} icon={<CalendarOffIcon size={40} />} title="Žádná data" />;
           })}

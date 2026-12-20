@@ -1680,8 +1680,7 @@ img.sq-icon { background: #fff; }
 .cal-events { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .cal-events li { padding: 6px 11px; border-radius: 99px; background: var(--surface); font-size: 0.8125rem; font-weight: 650; }
 .cal-events li small { margin-left: 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-3); }
-.cal-events li.project { background: color-mix(in srgb, var(--indigo) 26%, var(--surface)); }
-.cal-events li.exam { background: color-mix(in srgb, var(--purple) 24%, var(--surface)); }
+.cal-events li.report { background: color-mix(in srgb, var(--indigo) 26%, var(--surface)); }
 .week-day .cal-online { padding: 8px 10px; gap: 6px; font-size: 0.8125rem; }
 .week-day .cal-online .meet-logo { width: 18px; height: 15px; }
 .week-day .cal-events li { padding: 4px 8px; font-size: 0.6875rem; }
@@ -1701,3 +1700,68 @@ img.sq-icon { background: #fff; }
 .week-day .cal-online .long { display: none; }
 .week-day .cal-online .short { display: inline; }
 .cal-online-title, .cal-online-n { white-space: nowrap; }
+
+/* Project day: blueprint paper with circuit traces drawing themselves, the student's project on it. */
+.pd-card {
+  position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; min-height: 400px; border-radius: 28px; color: #eaf2ff;
+  background:
+    linear-gradient(rgba(140, 190, 255, 0.09) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(140, 190, 255, 0.09) 1px, transparent 1px) 0 0 / 22px 22px,
+    radial-gradient(120% 80% at 100% 0%, #1d4f9a 0%, transparent 60%),
+    #0a1d3f;
+}
+.pd-card.compact { min-height: 300px; border-radius: 18px; }
+.pd-traces { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.9; }
+.pd-traces path { fill: none; stroke: #ff5a1f; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; opacity: 0.75; animation: pd-draw 7s ease-in-out calc(var(--i) * 0.6s) infinite; }
+.pd-traces circle { fill: #0a1d3f; stroke: #ff5a1f; stroke-width: 2.5; animation: pd-pad 7s ease-in-out calc(var(--i) * 0.6s) infinite; }
+@keyframes pd-draw { 0% { stroke-dashoffset: 600; } 45%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -600; } }
+@keyframes pd-pad { 0%, 40% { fill: #0a1d3f; } 50%, 80% { fill: #ffb08a; } 100% { fill: #0a1d3f; } }
+.pd-body { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 24px 22px 22px; text-shadow: 0 1px 10px rgba(5, 15, 35, 0.9); }
+.pd-card.compact .pd-body { padding: 16px 14px 14px; }
+.pd-eyebrow { margin: 0 0 6px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #ffb08a; }
+.pd-eyebrow span { margin-left: 6px; padding: 2px 7px; border-radius: 99px; background: rgba(255, 90, 31, 0.2); color: #ffd2bd; letter-spacing: 0.02em; }
+.pd-num { align-self: flex-start; padding: 3px 10px; border: 1.5px dashed rgba(234, 242, 255, 0.55); border-radius: 8px; font-family: var(--num); font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pd-title { margin: 6px 0 0; font-family: var(--display, inherit); font-weight: 400; font-size: 2rem; line-height: 1.05; text-wrap: balance; }
+.pd-card.compact .pd-title { font-size: 1.25rem; }
+.pd-meta { margin: 4px 0 0; font-size: 0.9375rem; font-weight: 600; color: rgba(234, 242, 255, 0.8); }
+.pd-goal { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.4; color: rgba(234, 242, 255, 0.75); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pd-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 90, 31, 0.18); font-size: 0.875rem; font-weight: 600; text-shadow: none; }
+.pd-foot { margin: auto 0 0; padding-top: 16px; display: flex; flex-direction: column; font-size: 0.875rem; color: rgba(234, 242, 255, 0.75); }
+.pd-foot b { font-size: 1.375rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+.pd-card.compact .pd-foot b { font-size: 1rem; }
+.pd-card.compact .pd-meta, .pd-card.compact .pd-foot { font-size: 0.75rem; }
+.day.mark-project::after { background: #ff5a1f; }
+@media (prefers-reduced-motion: reduce) { .pd-traces * { animation: none !important; stroke-dashoffset: 0; } }
+
+/* Prázdniny (Holidays.tsx): days off as tickets in their colours, a tap opens the full card. */
+.hol-hero { margin-top: 8px; }
+.hol-list { display: flex; flex-direction: column; gap: 8px; }
+.hol-ticket { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 14px 18px; border-radius: 22px; color: #fff; text-align: left; cursor: pointer; transition: transform 160ms ease; }
+.hol-ticket:active { transform: scale(0.98); }
+.hol-ticket .off-flag { width: 110px; right: -20px; bottom: 10px; }
+.hol-ticket .off-sun { width: 50px; height: 50px; top: 12px; right: 70px; }
+.hol-ticket .off-vanoce .off-scene::after, .hol-ticket.off-vanoce .off-scene::after { display: none; }
+.hol-ticket.past { filter: saturate(0.35) brightness(0.7); }
+.hol-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35); }
+.hol-kind { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+.hol-name { font-family: var(--display, inherit); font-size: 1.25rem; line-height: 1.1; }
+.hol-dates { font-size: 0.8125rem; font-weight: 600; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.hol-count { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 8px 10px; border-radius: 16px; background: rgba(0, 0, 0, 0.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hol-count b { font-size: 1.625rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.hol-count small { font-size: 0.6875rem; font-weight: 700; opacity: 0.85; }
+.hol-open { cursor: pointer; border-radius: 28px; }
+.hol-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 8px; padding: 12px; border-radius: 16px; background: var(--surface); color: var(--text-2); font-size: 0.875rem; font-weight: 650; }
+.hol-more .chevron { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2.5; }
+.hol-row { align-items: center; gap: 12px; }
+.hol-row.past { opacity: 0.45; }
+.hol-date { flex: none; width: 46px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: var(--fill); line-height: 1; }
+.hol-date b { font-family: var(--num); font-size: 1.125rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.hol-date small { margin-top: 2px; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
+.hol-date.project { background: #0a1d3f; color: #fff; box-shadow: inset 0 0 0 1.5px #ff5a1f; }
+.hol-date.project small { color: #ffb08a; }
+.hol-date.online { background: color-mix(in srgb, var(--teal) 22%, var(--surface)); }
+.hol-date.online b { color: var(--teal); }
+.hol-note { font-size: 0.8125rem; color: var(--text-2); line-height: 1.35; white-space: normal; }
+.hol-in { flex: none; font-size: 0.8125rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hol-source a { color: var(--accent-text); font-weight: 600; }
+.hol-also { font-size: 0.75rem; font-weight: 700; opacity: 0.9; }

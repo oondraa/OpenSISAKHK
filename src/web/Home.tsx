@@ -6,7 +6,7 @@ import { forMe, groupsOf, permanentKey } from "./Tests";
 import type { Absence, Day } from "../worker/parse";
 import { PERIODS, type Cell } from "../shared/schoolOcr";
 import { held, isOnline, roomLabel, startDay } from "./Timetable";
-import { dayOff } from "../shared/schoolYear";
+import { DAYS_OFF, dayOff, daysBetween } from "../shared/schoolYear";
 import { autoPeriod, roomsKey } from "./Rooms";
 import { allRooms, freeRooms } from "./freeRooms";
 import type { SchoolWeeks } from "./school";
@@ -15,7 +15,7 @@ import { LIMIT } from "./absencePlan";
 import { WEEKDAYS, addDays, inMinutes, minutes, mondayOf, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
 import { useCachedFetch } from "./useFetch";
 import { useNow } from "./hooks";
-import { AbsenceIcon, CalendarIcon, DoorIcon, DumbbellIcon, GearIcon, TeacherIcon, TestIcon, GradesIcon, ProjectIcon, RouteIcon, UtensilsIcon, WalletIcon } from "./icons";
+import { AbsenceIcon, CalendarIcon, DoorIcon, DumbbellIcon, GearIcon, TeacherIcon, TestIcon, GradesIcon, ProjectIcon, RouteIcon, UmbrellaIcon, UtensilsIcon, WalletIcon } from "./icons";
 import { Chevron } from "./ui";
 
 import { homeOrder, type Part, type Tab } from "./sections";
@@ -178,6 +178,7 @@ function PartTile({ part, now, onOpen }: { part: Part; now: number; onOpen: (tab
   if (part === "tests") return <TestsTile onOpen={onOpen} />;
   if (part === "absence") return <AbsenceTile onOpen={onOpen} />;
   if (part === "projects") return <ProjectsTile onOpen={onOpen} />;
+  if (part === "holidays") return <HolidaysTile onOpen={onOpen} />;
   if (part === "lunch") return <LunchTile onOpen={onOpen} />;
   // No amounts on the home screen: whoever glances at the phone doesn't see what's owed.
   if (part === "finance") return <Tile id="finance" label="Finance" icon={<WalletIcon />} sub="Školné a fond" onOpen={onOpen} />;
@@ -412,6 +413,24 @@ function AbsenceTile({ onOpen }: { onOpen: (tab: Tab) => void }) {
       value={total ? `${total.percent.toLocaleString("cs-CZ")} %` : undefined}
       valueClass={`absence-${level}`}
       sub={over.length ? `Přes ${LIMIT} %: ${over.join(", ")}` : total ? `${total.missed} ${plural(total.missed, "hodina", "hodiny", "hodin")} celkem` : "Hranice 30 %"}
+      onOpen={onOpen}
+    />
+  );
+}
+
+/** Days to the next holiday (or which one is on now), by the school's calendar. */
+function HolidaysTile({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const today = todayPrague();
+  const now = dayOff(today);
+  const next = DAYS_OFF.find((d) => d.from > today);
+  const n = next ? daysBetween(today, next.from) : 0;
+  return (
+    <Tile
+      id="holidays"
+      label="Prázdniny"
+      icon={<UmbrellaIcon />}
+      value={now ? undefined : next ? String(n) : undefined}
+      sub={now ? `Teď: ${now.name}` : next ? `${n === 1 ? "den" : n < 5 ? "dny" : "dní"} do: ${next.name}` : "Školní rok"}
       onOpen={onOpen}
     />
   );

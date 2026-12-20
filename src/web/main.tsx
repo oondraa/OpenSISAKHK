@@ -88,6 +88,16 @@ if (import.meta.env.DEV) {
         const week = q.get("week") ?? "";
         return real(`https://openstudent.opensisakhk.workers.dev/api/public/timetable/${q.get("school")}/${encodeURIComponent(q.get("class") ?? "")}?week=${week}`);
       }
+      if (url.includes("/api/projects")) {
+        const name = "Chytrý skleník s ESP32";
+        return json({
+          elections: [{ id: "1", label: "5.10.2026-6.10.2026" }],
+          election: { id: "1", label: "5.10.2026-6.10.2026" },
+          mine: [{ order: 1, number: "12", name, role: "Vývojář", approved: true }],
+          projects: [{ number: "12", name, leader: "LN", company: "Kyberna", goal: "Skleník, který si sám zalévá a větrá podle čidel a posílá data do aplikace.", comment: "", roles: [], total: "8/10" }],
+          profile: { class: null, email: null, groups: [], blocks: [] },
+        });
+      }
       if (url.includes("/api/after-school")) {
         if (init?.method === "POST") return json({ ok: true });
         return json({ date: today, mine: null, counts: { futurum: 45, aupark: 12, domu: 30, sport: 4 } });

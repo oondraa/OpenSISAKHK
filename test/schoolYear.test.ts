@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backToSchool, dayOff, eventsOn, onlineDay } from "../src/shared/schoolYear";
+import { backToSchool, dayOff, eventsOn, onlineDay, projectDay } from "../src/shared/schoolYear";
 
 describe("school calendar 2026/27", () => {
   it("has the page's 25 online days, holidays left out", () => {
@@ -15,7 +15,12 @@ describe("school calendar 2026/27", () => {
     expect(backToSchool("2027-03-25")).toBe("2027-03-30");
     expect(backToSchool("2026-10-28")).toBe("2026-11-02");
   });
+  it("knows the project days", () => {
+    expect(projectDay("2026-12-03")).toEqual({ n: 4, of: 7, note: undefined });
+    expect(projectDay("2027-01-25")?.note).toMatch(/výkazu/);
+    expect(projectDay("2026-12-04")).toBeNull();
+  });
   it("lists the day's events", () => {
-    expect(eventsOn("2027-01-25").map((e) => e.name)).toEqual(["Zkouškové období", "Zkoušky k doplnění klasifikace", "Projektový den – prezentace projektů"]);
+    expect(eventsOn("2027-01-25").map((e) => e.name)).toEqual(["Zkoušky k doplnění klasifikace"]);
   });
 });

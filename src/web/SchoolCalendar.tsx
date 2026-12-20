@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
-import { backToSchool, daysBetween, eventsOn, onlineDay, weekdays, type DayOff, type OffKind } from "../shared/schoolYear";
+import { PROJECT_DAYS, backToSchool, daysBetween, eventsOn, onlineDay, projectDay, weekdays, type DayOff, type OffKind } from "../shared/schoolYear";
+import { api, type ProjectsResponse } from "./api";
+import { useCachedFetch } from "./useFetch";
 import { WEEKDAYS, todayPrague, weekdayIndex } from "./time";
 import { MeetLogo } from "./icons";
 
-const MONTHS = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
-const dm = (iso: string) => `${Number(iso.slice(8))}. ${Number(iso.slice(5, 7))}.`;
-const longDay = (iso: string) => `${WEEKDAYS[weekdayIndex(iso)].toLowerCase()} ${Number(iso.slice(8))}. ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
-const dny = (n: number) => (n === 1 ? "den" : n >= 2 && n <= 4 ? "dny" : "dní");
+export const MONTHS = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
+export const dm = (iso: string) => `${Number(iso.slice(8))}. ${Number(iso.slice(5, 7))}.`;
+export const longDay = (iso: string) => `${WEEKDAYS[weekdayIndex(iso)].toLowerCase()} ${Number(iso.slice(8))}. ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+export const dny = (n: number) => (n === 1 ? "den" : n >= 2 && n <= 4 ? "dny" : "dní");
 
 const EYEBROW: Record<OffKind, string> = {
   svatek: "Státní svátek",
@@ -28,7 +30,7 @@ const LEAF = "M12 2C7 6 4 10 4 14a8 8 0 0 0 16 0c0-4-3-8-8-12Zm0 4v16";
 const COUNT: Record<OffKind, number> = { svatek: 0, podzim: 14, vanoce: 34, pololeti: 30, jaro: 18, velikonoce: 7, leto: 0 };
 
 /** The card's moving scene: snow, leaves, confetti, petals or eggs; the flag and the sun are drawn whole. */
-function Scene({ kind }: { kind: OffKind }) {
+export function Scene({ kind }: { kind: OffKind }) {
   const bits: ReactNode[] = [];
   for (let i = 0; i < COUNT[kind]; i++) {
     const style = {
@@ -126,6 +128,83 @@ export function DayOffCard({ off, date, compact = false, children }: { off: DayO
   );
 }
 
+/** The student's project: the approved one of the newest election, else the first choice while it waits. */
+export function useMyProject() {
+  const { data } = useCachedFetch<ProjectsResponse>("projects:latest", () => api.projects(), () => true);
+  const choice = data?.mine.find((c) => c.approved) ?? data?.mine[0];
+  return choice ? { choice, project: data?.projects.find((p) => p.number === choice.number) } : null;
+}
+
+/** Circuit traces drawn on blueprint paper, a few at a time, ending in pads that light up. */
+function Blueprint() {
+  const traces = [
+    "M-10 40 H70 L95 65 H180 L205 40 H260",
+    "M-10 120 H40 L70 150 H150 L170 130 H230 L250 150 H400",
+    "M300 -10 V30 L330 60 V140 L300 170 V260",
+    "M120 260 V210 L150 180 H260 L290 210 H400",
+    "M-10 200 H30 L60 230 H110",
+    "M360 -10 V80 L390 110",
+  ];
+  const pads = [
+    [260, 40],
+    [230, 130],
+    [300, 170],
+    [110, 230],
+    [390, 110],
+    [180, 65],
+  ];
+  return (
+    <svg className="pd-traces" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {traces.map((d, i) => (
+        <path key={i} d={d} style={{ "--i": i } as CSSProperties} />
+      ))}
+      {pads.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="5" style={{ "--i": i } as CSSProperties} />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * A project day: the timetable doesn't apply, the whole day is the project. Shows the student's own project (from
+ * Projekty) on blueprint paper, which project day of the year it is and when the next one comes.
+ */
+export function ProjectDayCard({ date, compact = false }: { date: string; compact?: boolean }) {
+  const p = projectDay(date)!;
+  const mine = useMyProject();
+  const next = PROJECT_DAYS.find((d) => d.date > date);
+  return (
+    <div className={`pd-card ${compact ? "compact" : ""}`}>
+      <Blueprint />
+      <div className="pd-body">
+        <p className="pd-eyebrow">
+          Projektový den <span>{p.n}/{p.of}</span>
+        </p>
+        {mine ? (
+          <>
+            <span className="pd-num">{mine.choice.number}</span>
+            <h2 className="pd-title">{mine.choice.name}</h2>
+            {mine.project && (
+              <p className="pd-meta">{[mine.project.company, mine.project.leader && `vede ${mine.project.leader}`].filter(Boolean).join(" · ")}</p>
+            )}
+            {!compact && mine.project?.goal && <p className="pd-goal">{mine.project.goal}</p>}
+          </>
+        ) : (
+          <>
+            <h2 className="pd-title">Celý den na projektu</h2>
+            <p className="pd-meta">Svůj projekt uvidíš v Projektech, až ho SIS schválí.</p>
+          </>
+        )}
+        {p.note && <p className="pd-note">{p.note}</p>}
+        <p className="pd-foot">
+          <b>Rozvrh dnes neplatí</b>
+          <span>{next ? `Další projektový den ${longDay(next.date)}` : "Poslední projektový den v pololetí"}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** "Online výuka · den 9 z 25": the school's plan says this day is taught from home. */
 export function OnlineBanner({ date }: { date: string }) {
   const o = onlineDay(date);
@@ -154,7 +233,7 @@ export function EventChips({ date }: { date: string }) {
   return (
     <ul className="cal-events">
       {evs.map((e, i) => (
-        <li key={i} className={/^Projektový den/.test(e.name) ? "project" : /maturit/i.test(e.name) ? "exam" : ""}>
+        <li key={i} className={/vysvědčení/i.test(e.name) ? "report" : ""}>
           {e.name}
           {e.who && <small>{e.who}</small>}
         </li>
@@ -166,6 +245,7 @@ export function EventChips({ date }: { date: string }) {
 /** A dot under the day in the day strip: a day off, an online day, or something on. */
 export function dayMark(iso: string, off: DayOff | null): string | undefined {
   if (off) return `mark-off mark-${off.kind}`;
+  if (projectDay(iso)) return "mark-project";
   if (onlineDay(iso)) return "mark-online";
   if (eventsOn(iso).length) return "mark-event";
   return undefined;

@@ -12,6 +12,7 @@ import { Grades } from "./Grades";
 import { Settings } from "./Settings";
 import { Absence } from "./Absence";
 import { Projects } from "./Projects";
+import { Holidays } from "./Holidays";
 import { Lunch } from "./Lunch";
 import { Finance } from "./Finance";
 import { Friends } from "./Friends";
@@ -186,6 +187,7 @@ export function App() {
         </Suspense>
       )}
       {t === "friends" && <Friends onError={onError} />}
+      {t === "holidays" && <Holidays />}
       {t === "more" && <More items={tabOrder().slice(TAB_SLOTS)} onOpen={setTab} />}
       {t === "settings" && (
         <Settings

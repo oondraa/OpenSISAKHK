@@ -55,52 +55,48 @@ export const ONLINE: { from: string; to: string }[] = [
 
 const one = (date: string, name: string, who?: string): SchoolEvent => ({ from: date, to: date, name, who });
 
+/**
+ * What concerns a student of the SŠ. Left out on purpose (the user's call): VOŠ, maturita, teachers' training and
+ * meetings, open days, the recruitment exhibitions and "Jičín – Město pohádky".
+ */
 export const EVENTS: SchoolEvent[] = [
   one("2026-09-01", "Zahájení školního roku"),
-  { from: "2026-09-01", to: "2026-09-02", name: "Maturita – didaktické testy", who: "maturanti" },
-  one("2026-09-03", "Maturita – ústní část", "maturanti"),
-  { from: "2026-09-09", to: "2026-09-13", name: "Jičín – Město pohádky" },
   { from: "2026-09-14", to: "2026-09-18", name: "Kurz kresby a malby v přírodě", who: "G1, G2" },
-  one("2026-09-22", "Školení pedagogů"),
   one("2026-09-30", "Testování Cambridge"),
   one("2026-10-08", "MSV Brno", "I3, T3, I4, T4"),
-  one("2026-10-09", "Den otevřených dveří"),
-  { from: "2026-10-09", to: "2026-10-10", name: "Výstava – Jičín" },
-  { from: "2026-10-16", to: "2026-10-17", name: "Výstava – Trutnov" },
-  { from: "2026-10-16", to: "2026-10-17", name: "Výstava – Pardubice" },
-  one("2026-10-20", "Výstava – Havlíčkův Brod"),
-  one("2026-10-21", "Výstava – Chrudim"),
-  { from: "2026-10-23", to: "2026-10-24", name: "Výstava – Rychnov nad Kněžnou" },
-  one("2026-11-05", "Výstava – Žďár nad Sázavou"),
-  { from: "2026-11-06", to: "2026-11-07", name: "Výstava – Náchod" },
-  one("2026-11-13", "Výstava – Jihlava"),
-  { from: "2026-11-13", to: "2026-11-14", name: "Výstava – Hradec Králové" },
-  one("2026-11-14", "Den otevřených dveří"),
   one("2026-11-19", "Testování Cambridge"),
-  one("2026-11-20", "Výstava – Pardubice"),
-  one("2026-11-24", "Pedagogická rada – 1. čtvrtletí"),
   one("2026-11-27", "Schůzky s rodiči"),
-  one("2026-12-01", "Přihlášky k maturitě", "maturanti"),
   one("2026-12-02", "Adventní exkurze"),
-  one("2026-12-11", "Den otevřených dveří"),
-  one("2026-12-22", "Konec zimního období", "VOŠ"),
-  { from: "2027-01-02", to: "2027-01-31", name: "Zkouškové období", who: "VOŠ" },
   one("2027-01-04", "Zpátky po Vánocích"),
-  one("2027-01-16", "Den otevřených dveří"),
   { from: "2027-01-20", to: "2027-01-22", name: "Zkoušky k doplnění klasifikace" },
   one("2027-01-22", "Odevzdání pololetních zpráv z projektů"),
   one("2027-01-25", "Zkoušky k doplnění klasifikace"),
-  one("2027-01-26", "Pedagogická rada – 1. pololetí"),
   one("2027-01-28", "Vysvědčení – 1. pololetí"),
   one("2027-02-01", "Začátek 2. pololetí"),
-  one("2027-02-01", "Začátek letního období", "VOŠ"),
-  one("2027-02-12", "Den otevřených dveří"),
-  one("2027-02-26", "Maturitní ples"),
   one("2027-06-30", "Vysvědčení – konec školního roku"),
-  // "Projektové dny": the page lists only their dates.
-  ...["2026-10-22", "2026-11-03", "2026-11-11", "2026-12-03", "2026-12-14", "2027-01-05"].map((d) => one(d, "Projektový den")),
-  one("2027-01-25", "Projektový den – prezentace projektů"),
 ];
+
+/**
+ * "Projektové dny": the whole day is the project, whatever the timetable says. The page lists only the dates, and
+ * for 25. 1. "Prezentace projektů za první pololetí a odevzdání pololetního výkazu".
+ */
+export const PROJECT_DAYS: { date: string; note?: string }[] = [
+  { date: "2026-10-22" },
+  { date: "2026-11-03" },
+  { date: "2026-11-11" },
+  { date: "2026-12-03" },
+  { date: "2026-12-14" },
+  { date: "2027-01-05" },
+  { date: "2027-01-25", note: "Prezentace projektů za 1. pololetí a odevzdání pololetního výkazu" },
+];
+
+/** A project day: which one of the year's (1-based), and its note. */
+export function projectDay(date: string): { n: number; of: number; note?: string } | null {
+  const i = PROJECT_DAYS.findIndex((p) => p.date === date);
+  return i < 0 ? null : { n: i + 1, of: PROJECT_DAYS.length, note: PROJECT_DAYS[i].note };
+}
+
+export const SOURCE = "https://kyberna.cz/organizace-skolniho-roku";
 
 const within = (date: string, r: { from: string; to: string }) => date >= r.from && date <= r.to;
 
@@ -134,3 +130,14 @@ export function backToSchool(date: string) {
 
 /** Whole days from `a` to `b`. */
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
+
+/**
+ * The whole stretch you're off around a day off, weekends included: 28. 9. on a Monday is Saturday to Monday,
+ * three days. `days` counts calendar days.
+ */
+export function freeStretch(off: DayOff) {
+  let from = off.from;
+  while (weekday(add(from, -1)) >= 5 || dayOff(add(from, -1))) from = add(from, -1);
+  const to = add(backToSchool(off.to), -1);
+  return { from, to, days: daysBetween(from, to) + 1 };
+}

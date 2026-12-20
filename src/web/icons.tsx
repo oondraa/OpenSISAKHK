@@ -176,6 +176,14 @@ export const AlertIcon = ({ size }: { size?: number }) => (
   </Icon>
 );
 
+/** Prázdniny: a beach umbrella. */
+export const UmbrellaIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M3 12a9 9 0 0 1 18 0Z" />
+    <path d="M12 3v1M12 12v6.5a2 2 0 0 1-4 0" />
+  </Icon>
+);
+
 /** One icon per part of the app, for the tab bar, the Více list and the order editor in Settings. */
 export const TAB_ICONS: Record<Tab, ReactNode> = {
   timetable: <CalendarIcon />,
@@ -190,6 +198,7 @@ export const TAB_ICONS: Record<Tab, ReactNode> = {
   finance: <WalletIcon />,
   trips: <RouteIcon />,
   friends: <UsersIcon />,
+  holidays: <UmbrellaIcon />,
   settings: <GearIcon />,
   more: <MoreIcon />,
 };
