@@ -82,12 +82,33 @@ function tile({ bg, open, sis, radius, inset = 1 }: { bg: string; open: string; 
  */
 function kybTile({ bg, open, kyb, radius, inset = 1 }: { bg: string; open: string; kyb: string; radius: number; inset?: number }) {
   const S = 512;
-  const left = 58;
+  // As big as the tile allows (on a phone's home screen it's 60 px): KYBERNA nearly edge to edge, "open" large
+  // above it, the two together centred top to bottom.
+  const left = 30;
   const width = S - 2 * left;
   const probe = line([{ text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb }], 100, 0, 0, 0).width;
   const size = (100 * width) / probe;
-  const l1 = line([{ text: "open", font: ARCHIVO, fill: open }], 90, left, 232);
-  const l2 = line([{ text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb }], size, left, 232 + size * 1.18);
+  const openSize = 140;
+  // Bounding box glyph by glyph: font.getPath() runs GSUB, which opentype.js chokes on for Archivo.
+  const box = (font: opentype.Font, text: string, sz: number) => {
+    const bb = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+    let x = 0;
+    for (const ch of text) {
+      const g = font.charToGlyph(ch);
+      const b = g.getPath(x, 0, sz).getBoundingBox();
+      if (Number.isFinite(b.x1)) Object.assign(bb, { x1: Math.min(bb.x1, b.x1), y1: Math.min(bb.y1, b.y1), x2: Math.max(bb.x2, b.x2), y2: Math.max(bb.y2, b.y2) });
+      x += (g.advanceWidth ?? 0) * (sz / font.unitsPerEm);
+    }
+    return bb;
+  };
+  const ob = box(ARCHIVO, "open", openSize); // y1 < 0 above the baseline, y2 > 0 the p's descender
+  const kb = box(ARCHIVO_BLACK, "KYBERNA", size);
+  const gap = 18;
+  const height = ob.y2 - ob.y1 + gap + (kb.y2 - kb.y1);
+  const base1 = (S - height) / 2 - ob.y1;
+  const base2 = base1 + ob.y2 + gap - kb.y1;
+  const l1 = line([{ text: "open", font: ARCHIVO, fill: open }], openSize, left - ob.x1, base1);
+  const l2 = line([{ text: "KYBERNA", font: ARCHIVO_BLACK, fill: kyb }], size, left - kb.x1, base2);
   const c = (1 - inset) * (S / 2);
   return svgDoc(S, S, `<rect width="${S}" height="${S}" rx="${radius}" fill="${bg}"/><g transform="translate(${c} ${c}) scale(${inset})">${l1.svg}${l2.svg}</g>`);
 }
@@ -177,7 +198,7 @@ const png = (svg: string, width: number) => new Resvg(svg, { fitTo: { mode: "wid
 mkdirSync("brand", { recursive: true });
 const appIcon = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 120 });
 const fullBleed = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 0 });
-const maskable = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 0, inset: 0.78 });
+const maskable = kybTile({ bg: INK, open: PAPER, kyb: EMBER, radius: 0, inset: 0.8 });
 const favicon = kybFavicon();
 const files: Record<string, string | Uint8Array> = {
   "public/icon.svg": appIcon,
