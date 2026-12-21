@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, cache, type Me } from "./api";
 import { CLASSES } from "../shared/schoolOcr";
 import { Chevron, LargeHeader, Section, Segmented, Switch } from "./ui";
@@ -15,6 +15,8 @@ import { SqPlaces } from "./SqPlaces";
 import { currentSubscription, disableNotifications, enableNotifications } from "./pushState";
 import { switchChild } from "./parent";
 import { fullNames, setFullNames } from "./subjectNames";
+import { BackContext } from "./layer";
+import { Privacy } from "./Privacy";
 
 type PushState = "unsupported" | "denied" | "off" | "on" | "busy";
 
@@ -39,6 +41,8 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
   const [full, setFull] = useState(fullNames);
   const [switching, setSwitching] = useState<string | null>(null);
   const parent = me.data?.parent;
+  const [privacy, setPrivacy] = useState(false);
+  const privacyBack = useMemo(() => ({ go: () => setPrivacy(false), label: "Nastavení" }), []);
   // One switch for everything: push on this device + background checks of timetable, grades and absence.
   const notifications = push === "on" && (watching ?? me.data?.watching ?? false);
 
@@ -70,6 +74,15 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
 
   const isIos = /iPhone|iPad/.test(navigator.userAgent);
   const standalone = matchMedia("(display-mode: standalone)").matches;
+
+  if (privacy)
+    return (
+      <BackContext.Provider value={privacyBack}>
+        <div className="subscreen">
+          <Privacy onError={onError} onDeleted={onLogout} />
+        </div>
+      </BackContext.Provider>
+    );
 
   return (
     <div className="screen">
@@ -280,35 +293,14 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
 
         {!parent && <SqPlaces />}
 
-        <Section title="Soukromí">
-          <div className="privacy">
-            <p>
-              <b>Co ukládáme:</b> z profilu v SIS tvoje jméno, profilovou fotku, školní e-mail, skupiny, volitelné bloky a
-              projekty, k tomu třídu, kterou potvrdíš. Slouží k tomu, abychom věděli, kdo aplikaci používá, a pro další
-              funkce (třeba změny rozvrhu pro tvoji třídu a skupiny). U zapnutých notifikací adresu pro doručení do tohohle
-              zařízení.
-            </p>
-            <p>
-              <b>Používání:</b> kdy a kolikrát appku otevřeš, které obrazovky navštívíš, kolikrát se přihlásíš, verzi appky,
-              typ zařízení (iPhone, Android, počítač) a zemi podle připojení. Vidí to jen autor appky ve správě, spolu
-              s tvým jménem a třídou. Neukládá se, co na obrazovkách je.
-            </p>
-            <p>
-              <b>Heslo:</b> zůstává zašifrované v tomhle zařízení, aby tě aplikace nemusela odhlašovat, když SIS ukončí
-              relaci. Do databáze se dostane jen tehdy, když si zapneš notifikace, a to zašifrované.
-              Jinak by server nemohl sám zjistit, že ti něco přibylo.
-            </p>
-            <p>
-              <b>Co neukládáme:</b> známky, rozvrh, absenci ani finance (ty ani v tomhle zařízení). U notifikací o známkách si server pamatuje jen krátké
-              otisky (hashe), podle kterých pozná, co je nové. Samotné známky z nich nevyčte.
-            </p>
-            <p>
-              Odhlášením se smaže uložené heslo i odběr notifikací.{" "}
-              <a href="https://github.com/oondraa/OpenSISAKHK" target="_blank" rel="noreferrer">
-                Zdrojový kód je veřejný.
-              </a>
-            </p>
-          </div>
+        <Section title="Soukromí" footer="Známky, rozvrh, absenci ani finance server neukládá. Heslo zůstává zašifrované v tomhle zařízení, na server se dostane jen se zapnutými notifikacemi.">
+          <button className="row more-row" onClick={() => setPrivacy(true)}>
+            <span className="row-main">
+              <span className="row-title">Ochrana osobních údajů (GDPR)</span>
+              <span className="row-sub">Zásady, podmínky, stažení a smazání dat</span>
+            </span>
+            <Chevron />
+          </button>
         </Section>
 
         <Section footer="Appka je zdarma a bez reklam. Když ti šetří nervy, můžeš autorovi koupit kafe.">

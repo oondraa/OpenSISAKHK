@@ -100,7 +100,7 @@ let sort = { key: "last_seen", dir: -1 };
 function renderUsers() {
   const q = $("search").value.trim().toLowerCase();
   const list = users
-    .filter((u) => !q || [u.name, u.class, u.email, u.app_version, PLATFORM[u.platform ?? "?"]].some((v) => v && String(v).toLowerCase().includes(q)))
+    .filter((u) => !q || [u.name, u.parent ? "rodič" : u.class, u.email, u.app_version, PLATFORM[u.platform ?? "?"]].some((v) => v && String(v).toLowerCase().includes(q)))
     .sort((a, b) => {
       const x = a[sort.key] ?? "", y = b[sort.key] ?? "";
       return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "cs")) * sort.dir;
@@ -111,7 +111,7 @@ function renderUsers() {
     ...list.map((u) =>
       el("tr", { onclick: () => openUser(u.id) },
         el("td", {}, el("span", { class: `dot ${freshness(u.last_seen)}` }), el("span", { class: "name" }, u.name), u.email ? el("span", { class: "mail" }, u.email) : null, el("span", { class: "meta-m" }, [PLATFORM[u.platform ?? "?"] ?? u.platform, u.app_version, u.opens ? `${u.opens}× otevřeno` : null].filter(Boolean).join(" · "))),
-        el("td", {}, u.class ?? "–"),
+        el("td", {}, u.parent ? "rodič" : (u.class ?? "–")),
         el("td", {}, ago(u.last_seen)),
         el("td", { class: "num" }, u.days),
         el("td", { class: "num" }, u.opens),
@@ -175,7 +175,8 @@ async function load() {
     const kpi = (label, value, note, hot) => el("div", { class: `kpi ${hot ? "hot" : ""}` }, el("span", {}, label), el("strong", {}, value), note ? el("small", {}, note) : null);
     const pct = (n) => (o.users ? `${Math.round((n / o.users) * 100)} % všech` : "");
     $("kpis").replaceChildren(
-      kpi("Uživatelé celkem", o.users, `${o.newPerWeek.at(-1)?.n ?? 0} nových tento týden`),
+      kpi("Uživatelé celkem", o.users, `${o.users - o.parents} studentů · ${o.newPerWeek.at(-1)?.n ?? 0} nových tento týden`),
+      kpi("Rodiče", o.parents, `${o.parentsWeek} aktivních za 7 dní`),
       kpi("Dnes aktivní", o.active.day, pct(o.active.day), true),
       kpi("Za 7 dní", o.active.week, pct(o.active.week)),
       kpi("Za 30 dní", o.active.month, pct(o.active.month)),

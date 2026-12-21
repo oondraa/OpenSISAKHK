@@ -1831,3 +1831,17 @@ img.sq-icon { background: #fff; }
 @media (max-width: 520px) { .brand-bar:has(.child-chip) .brand-date { display: none; } .brand-bar .child-chip { margin-right: 0; } }
 /* A parent's view of an online lesson: the word, no Meet button. */
 .tt-room.tt-online-room { color: var(--teal); font-weight: 700; }
+
+/* Nastavení → Ochrana údajů (Privacy.tsx): long text, readable. */
+.segmented-wrap { padding: 4px 16px 12px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: var(--fill); }
+.seg2 button { border: 0; background: none; color: var(--text-2); font: inherit; font-weight: 600; font-size: 0.9375rem; padding: 9px 12px; border-radius: 99px; cursor: pointer; }
+.seg2 button[aria-selected="true"] { background: var(--surface, #1b1b1e); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.policy { padding: 4px 20px 18px; font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); max-width: 720px; }
+.policy .policy-lead { color: var(--text); font-size: 1rem; }
+.policy h2 { margin: 22px 0 6px; font-size: 1.0625rem; color: var(--text); font-weight: 700; }
+.policy h3 { margin: 14px 0 4px; font-size: 0.9375rem; color: var(--text); font-weight: 650; }
+.policy p { margin: 0 0 8px; }
+.policy ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 5px; }
+.policy b { color: var(--text); font-weight: 600; }
+.row-button.destructive.strong { font-weight: 700; background: color-mix(in srgb, var(--danger) 12%, transparent); }

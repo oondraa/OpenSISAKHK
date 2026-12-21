@@ -145,12 +145,14 @@ const daysAgo = (n: number) => pragueDay(Date.now() - n * 86_400_000);
 /** Totals, active users, growth and what people use. */
 admin.get("/overview", async (c) => {
   const db = c.env.DB;
-  const [total, d1, d7, d30, byClass, byPlatform, byVersion, perDay, newPerWeek, screens, log] = await db.batch<Record<string, unknown>>([
+  const [total, parents, parentsWeek, d1, d7, d30, byClass, byPlatform, byVersion, perDay, newPerWeek, screens, log] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT COUNT(*) AS n FROM users"),
+    db.prepare("SELECT COUNT(*) AS n FROM users WHERE id LIKE 'p:%'"),
+    db.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM activity_days WHERE day >= ? AND user_id LIKE 'p:%'").bind(daysAgo(6)),
     db.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM activity_days WHERE day >= ?").bind(daysAgo(0)),
     db.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM activity_days WHERE day >= ?").bind(daysAgo(6)),
     db.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM activity_days WHERE day >= ?").bind(daysAgo(29)),
-    db.prepare("SELECT COALESCE(class, '?') AS k, COUNT(*) AS n FROM users GROUP BY k ORDER BY n DESC"),
+    db.prepare("SELECT CASE WHEN id LIKE 'p:%' THEN 'Rodiče' ELSE COALESCE(class, '?') END AS k, COUNT(*) AS n FROM users GROUP BY k ORDER BY n DESC"),
     db.prepare("SELECT COALESCE(platform, '?') AS k, COUNT(*) AS n FROM users GROUP BY k ORDER BY n DESC"),
     db.prepare("SELECT COALESCE(app_version, '?') AS k, COUNT(*) AS n FROM users WHERE last_seen > ? GROUP BY k ORDER BY n DESC").bind(Date.now() - 30 * 86_400_000),
     db.prepare("SELECT day AS k, COUNT(*) AS n, SUM(opens) AS opens FROM activity_days WHERE day >= ? GROUP BY day ORDER BY day").bind(daysAgo(29)),
@@ -163,6 +165,8 @@ admin.get("/overview", async (c) => {
   const n = (r: D1Result<Record<string, unknown>>) => Number(r.results[0]?.n ?? 0);
   return c.json({
     users: n(total),
+    parents: n(parents),
+    parentsWeek: n(parentsWeek),
     active: { day: n(d1), week: n(d7), month: n(d30) },
     byClass: byClass.results,
     byPlatform: byPlatform.results,
@@ -177,7 +181,7 @@ admin.get("/overview", async (c) => {
 /** Everyone who ever signed in, most recently active first. */
 admin.get("/users", async (c) => {
   const rows = await c.env.DB.prepare(
-    `SELECT u.id, u.name, u.class, u.email, u.first_seen, u.last_seen, u.logins, u.last_login, u.app_version, u.platform, u.country,
+    `SELECT u.id, u.name, u.class, u.email, u.id LIKE 'p:%' AS parent, u.first_seen, u.last_seen, u.logins, u.last_login, u.app_version, u.platform, u.country,
             (SELECT COUNT(*) FROM activity_days a WHERE a.user_id = u.id) AS days,
             (SELECT COALESCE(SUM(opens), 0) FROM activity_days a WHERE a.user_id = u.id) AS opens,
             (SELECT COUNT(*) FROM push_subscriptions p WHERE p.user_id = u.id) AS push,

@@ -65,6 +65,8 @@ export const api = {
   me: () => call<Me>("/me"),
   setClass: (cls: string) => post("/me/class", { cls }),
   setChild: (id: string) => post("/me/child", { id }),
+  /** GDPR erasure: the account and everything tied to it (Privacy.tsx). */
+  deleteMe: () => post("/me/delete", {}),
   lunch: () => call<LunchResponse>("/lunch"),
   canteen: () => call<CanteenResponse>("/canteen"),
   /** Canteen crowd forecast from OpenŠtudent (from timetables, not a live count). */

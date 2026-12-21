@@ -205,15 +205,17 @@ app.get("/push/key", (c) => c.json({ key: c.env.VAPID_PUBLIC_KEY }));
  * only: how many students use the app and how they split across classes. No names, no photos, nothing per-student.
  */
 app.get("/stats", async (c) => {
-  const [total, byClass] = await c.env.DB.batch<{ n: number; class?: string }>([
-    c.env.DB.prepare("SELECT COUNT(*) AS n FROM users"),
-    c.env.DB.prepare("SELECT class, COUNT(*) AS n FROM users WHERE class IS NOT NULL GROUP BY class"),
+  const [total, parents, byClass] = await c.env.DB.batch<{ n: number; class?: string }>([
+    c.env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE id NOT LIKE 'p:%'"),
+    c.env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE id LIKE 'p:%'"),
+    c.env.DB.prepare("SELECT class, COUNT(*) AS n FROM users WHERE class IS NOT NULL AND id NOT LIKE 'p:%' GROUP BY class"),
   ]);
   const classes: Record<string, number> = {};
   for (const r of byClass.results) classes[r.class!] = r.n;
   c.header("access-control-allow-origin", "*");
   c.header("cache-control", "public, max-age=300");
-  return c.json({ users: total.results[0]?.n ?? 0, classes });
+  // users = students (as before, the promo site reads it), parents = parents' accounts.
+  return c.json({ users: total.results[0]?.n ?? 0, parents: parents.results[0]?.n ?? 0, classes });
 });
 
 // ---------- internal: used by the GitHub Action (.github/workflows/watch.yml) ----------
@@ -533,6 +535,66 @@ async function childNames(db: D1Database, children: { id: string; name: string }
   const known = new Map(rows.results.map((r) => [r.id, r.name]));
   return children.map((k) => ({ id: k.id, name: known.get(k.id) || k.name }));
 }
+
+/**
+ * GDPR access and portability: everything the server keeps about the signed-in user, as one JSON file. The sealed
+ * login of the background checks and the push keys are left out (secrets, of no use to read), only that they exist.
+ */
+app.get("/me/export", async (c) => {
+  const id = c.get("session").userId;
+  const db = c.env.DB;
+  const [user, activity, push, watcher, tests, flags, follows, after] = await db.batch<Record<string, unknown>>([
+    db.prepare(
+      `SELECT id, name, email, class, groups, blocks, projects, photo IS NOT NULL AS has_photo, first_seen, last_seen, logins, last_login,
+              app_version, platform, country FROM users WHERE id = ?`,
+    ).bind(id),
+    db.prepare("SELECT day, opens, screens FROM activity_days WHERE user_id = ? ORDER BY day").bind(id),
+    db.prepare("SELECT created, cls FROM push_subscriptions WHERE user_id = ?").bind(id),
+    db.prepare("SELECT created, checked FROM watchers WHERE user_id = ?").bind(id),
+    db.prepare("SELECT date, start, subject, grp, kind, note, created FROM tests WHERE author = ? ORDER BY date").bind(id),
+    db.prepare("SELECT test_id FROM test_flags WHERE user_id = ?").bind(id),
+    db.prepare("SELECT school, cls, groups, label, created FROM friend_follows WHERE user_id = ?").bind(id),
+    db.prepare("SELECT date, place, created FROM after_school WHERE user_id = ? ORDER BY date").bind(id),
+  ]);
+  const body = {
+    exported: new Date().toISOString(),
+    note: "Vše, co server openKYBERNA ukládá k tomuto účtu. Známky, rozvrh, absenci ani finance server neukládá.",
+    profile: user.results[0] ?? null,
+    activityDays: activity.results,
+    pushDevices: push.results,
+    backgroundChecks: watcher.results[0] ? { on: true, ...watcher.results[0], login: "uloženo zašifrované" } : { on: false },
+    testsAdded: tests.results,
+    testsMarkedInvalid: flags.results,
+    friendsFollowed: follows.results,
+    afterSchool: after.results,
+    device: "V tomto zařízení je navíc zašifrovaná přihlašovací cookie a poslední načtená data pro práci bez signálu.",
+  };
+  return new Response(JSON.stringify(body, null, 2), {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "content-disposition": `attachment; filename="openkyberna-moje-data.json"`,
+      "cache-control": "no-store",
+    },
+  });
+});
+
+/** GDPR erasure: deletes the user and everything tied to them, then signs out. Tests they added go too. */
+app.post("/me/delete", async (c) => {
+  const id = c.get("session").userId;
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare("DELETE FROM test_flags WHERE user_id = ? OR test_id IN (SELECT id FROM tests WHERE author = ?)").bind(id, id),
+    db.prepare("DELETE FROM tests WHERE author = ?").bind(id),
+    db.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM watchers WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM friend_follows WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM after_school WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM activity_days WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM users WHERE id = ?").bind(id),
+  ]);
+  deleteCookie(c, COOKIE, { path: "/api" });
+  return c.json({ ok: true });
+});
 
 /** A parent's account: show another of their children. */
 app.post("/me/child", async (c) => {
