@@ -111,10 +111,13 @@ export const Home = memo(function Home({ onOpen, onError, homeRef }: {
 });
 
 /** How a part shows on the home screen. Original look: tiles in pairs, an odd last one a slim full-width bar like
- * Settings. New look: a widget (big value) or a row of the list under them. */
-const Mode = createContext<"tile" | "slim" | "widget" | "row">("tile");
+ * Settings. New look: a widget (big value) or a row of the list under them. "menu": a row of the section switcher
+ * (Switcher.tsx), the same glance as its value. */
+export const Mode = createContext<"tile" | "slim" | "widget" | "row" | "menu">("tile");
+/** The switcher's open section, marked in its menu. */
+export const Current = createContext<string | null>(null);
 
-function Tile({ id, label, icon, value, valueClass, sub, onOpen }: {
+export function Tile({ id, label, icon, value, valueClass, sub, onOpen }: {
   id: Tab;
   label: string;
   icon: ReactNode;
@@ -124,6 +127,15 @@ function Tile({ id, label, icon, value, valueClass, sub, onOpen }: {
   onOpen: (tab: Tab) => void;
 }) {
   const mode = useContext(Mode);
+  const current = useContext(Current);
+  if (mode === "menu")
+    return (
+      <button className={`switch-row ${current === id ? "on" : ""}`} aria-current={current === id ? "page" : undefined} onClick={() => onOpen(id)}>
+        {icon}
+        <span className="switch-label">{label}</span>
+        {value && <span className={`switch-value ${valueClass ?? ""}`}>{value}</span>}
+      </button>
+    );
   if (mode === "widget")
     return (
       <button className={`tile glass tile-widget tile-${id}`} data-tile={id} onClick={() => onOpen(id)}>
@@ -171,8 +183,17 @@ function Tile({ id, label, icon, value, valueClass, sub, onOpen }: {
   );
 }
 
+/** The switcher's timetable row: the lesson on now (or next today), from the last loaded week. */
+export function TimetableRow({ now, onOpen }: { now: number; onOpen: (tab: Tab) => void }) {
+  const today = todayPrague();
+  const days = cache.get<TimetableResponse>(`timetable:${mondayOf(today)}`)?.days;
+  const lessons = dayOff(today) ? [] : held(days?.find((d) => d.date === today)?.lessons ?? []);
+  const l = lessons.find((x) => minutes(x.start) <= now && now < minutes(x.end)) ?? lessons.find((x) => minutes(x.start) > now);
+  return <Tile id="timetable" label="Rozvrh" icon={<CalendarIcon />} value={l ? `${shownSubject(l.subject)} · ${roomLabel(l)}` : undefined} onOpen={onOpen} />;
+}
+
 /** The tiles under the timetable, in the order picked in Settings. */
-function PartTile({ part, now, onOpen }: { part: Part; now: number; onOpen: (tab: Tab) => void }) {
+export function PartTile({ part, now, onOpen }: { part: Part; now: number; onOpen: (tab: Tab) => void }) {
   if (part === "gym") return <GymTile now={now} onOpen={onOpen} />;
   if (part === "rooms") return <RoomsTile now={now} onOpen={onOpen} />;
   if (part === "teachers") return <Tile id="teachers" label="Učitelé" icon={<TeacherIcon />} sub="Kdo kde učí" onOpen={onOpen} />;

@@ -28,10 +28,13 @@ import { TAB_ICONS } from "./icons";
 import { useDesktop } from "./hooks";
 import { useUi } from "./theme";
 import { followChildLink } from "./parent";
+import { Switcher } from "./Switcher";
+import { CornerContext, type Corner } from "./corner";
 
-/** "home": the tile grid, screens grow out of their tile. "tabs": a tab bar with the first few parts and "Více"
- * for the rest and Settings. Both orders are picked in Settings. */
-export type Layout = "home" | "tabs";
+/** "float" (the default): no bar, a switcher button in the corner opens a menu of every section (Switcher.tsx).
+ * "home": the tile grid, screens grow out of their tile. "tabs": a tab bar with the first few parts and "Více"
+ * for the rest and Settings. The orders are picked in Settings. */
+export type Layout = "float" | "home" | "tabs";
 
 /** Shorter names where the tab bar is narrow. */
 const BAR_LABELS: Partial<Record<Tab, string>> = { gym: "Gym", rooms: "Učebny" };
@@ -39,7 +42,7 @@ const BAR_LABELS: Partial<Record<Tab, string>> = { gym: "Gym", rooms: "Učebny" 
 export function App() {
   // The session cookie is HttpOnly, so "logged in" is remembered locally and corrected by the first 401.
   const [loggedIn, setLoggedIn] = useState(() => cache.get<boolean>("loggedIn") ?? false);
-  const [layout, setLayout] = useState<Layout>(() => cache.get<Layout>("layout") ?? "home");
+  const [layout, setLayout] = useState<Layout>(() => cache.get<Layout>("layout") ?? "float");
   // Notifications open their screen right away (/?tab=grades): over the home grid, or as the selected tab.
   const [linked] = useState(() => {
     const t = new URLSearchParams(location.search).get("tab");
@@ -49,8 +52,12 @@ export function App() {
   const [screen, setScreen] = useState<{ tab: Tab; animate: boolean } | null>(() =>
     layout === "home" && linked ? { tab: linked, animate: false } : null,
   );
-  // Tab bar layout: the selected tab.
+  // Tab bar and switcher layouts: the selected tab.
   const [tab, setTab] = useState<Tab>(linked ?? "timetable");
+  // Switcher layout: the home overview is open instead of a tab.
+  const [overview, setOverview] = useState(false);
+  // Switcher layout: the bottom-left action of the open screen (corner.ts).
+  const [corner, setCorner] = useState<Corner | null>(null);
   // Home is in render state too, so it re-reads the cached glances once a screen closes (and the orders once changed).
   const [closedAt, setClosedAt] = useState(0);
   const home = useRef<HTMLDivElement>(null);
@@ -72,8 +79,8 @@ export function App() {
     if (loggedIn && screen) trackScreen(screen.tab);
   }, [loggedIn, screen?.tab]);
   useEffect(() => {
-    if (loggedIn && layout === "tabs") trackScreen(tab);
-  }, [loggedIn, layout, tab]);
+    if (loggedIn && (layout === "tabs" || (layout === "float" && !overview))) trackScreen(tab);
+  }, [loggedIn, layout, tab, overview]);
   // Set directly, not as a prop: Home is memoized and must not render again just because a screen opened.
   useLayoutEffect(() => {
     if (home.current) home.current.inert = !!screen;
@@ -164,10 +171,11 @@ export function App() {
   const changeLayout = (next: Layout) => {
     cache.set("layout", next);
     setLayout(next);
-    if (next === "tabs") {
+    if (next !== "home") {
       history.replaceState(null, "", "/"); // its screen entry, if any, now leads nowhere
       setTab(screen?.tab ?? "settings");
       setScreen(null);
+      setOverview(false);
     } else {
       history.pushState({ screen: tab }, "", "/");
       setScreen({ tab, animate: false });
@@ -243,6 +251,40 @@ export function App() {
       </>
     );
   }
+
+  if (layout === "float")
+    return (
+      <>
+        <div className="app float-app">
+          <CornerContext.Provider value={setCorner}>
+            <main className="tab-content" key={overview ? "overview" : tab}>
+              {overview ? (
+                <Home homeRef={home} onOpen={(t) => (setTab(t), setOverview(false))} onError={onError} refresh={closedAt} />
+              ) : (
+                content(tab)
+              )}
+            </main>
+          </CornerContext.Provider>
+          <Switcher
+            current={overview ? "overview" : tab}
+            parts={tabOrder()}
+            corner={overview ? null : corner}
+            onSelect={(t) => {
+              if (t === "overview") {
+                setClosedAt(Date.now()); // the overview reads its glances again
+                setOverview(true);
+              } else {
+                setTab(t);
+                setOverview(false);
+              }
+            }}
+          />
+          <ClassPrompt onError={onError} />
+          <NotifyPrompt onError={onError} />
+        </div>
+        {overlay}
+      </>
+    );
 
   if (layout === "tabs") {
     const bar: Tab[] = [...tabOrder().slice(0, TAB_SLOTS), "more"];

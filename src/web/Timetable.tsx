@@ -5,6 +5,7 @@ import type { Lesson } from "../worker/parse";
 import type { LunchDay } from "../worker/strava";
 import type { Crowd, CrowdDay } from "../worker/menza";
 import { crowdFor, verdict, waitAt } from "./crowd";
+import { useCorner } from "./corner";
 import { Chevron, DayPager, DayStrip, Empty, LargeHeader, SkeletonList } from "./ui";
 import { WEEKDAYS, addDays, defaultSchoolDay, inMinutes, longDate, minutes, mondayOf, nextSchoolDay, nowMinutesPrague, todayPrague, weekdayIndex } from "./time";
 import { useCachedFetch } from "./useFetch";
@@ -60,6 +61,14 @@ export function Timetable({ onError }: { onError: (e: unknown) => boolean }) {
     const day = startDay(data.days);
     if (day !== selected) setSelectedState(day);
   }, [data]);
+
+  // Switcher layout: the bottom-left button leads back to the day the screen opens on (today, or the next school day).
+  const home = startDay(cache.get<TimetableResponse>(`timetable:${mondayOf(today)}`)?.days);
+  useCorner(
+    selected === home
+      ? null
+      : { label: home === today ? "Dnes" : home === addDays(today, 1) ? "Zítra" : WEEKDAYS[weekdayIndex(home)], run: () => setSelected(home) },
+  );
 
   const todayDay = selected === today ? days.find((d) => d.date === today) : undefined;
   const todayLessons = held(todayDay?.lessons ?? []);

@@ -185,7 +185,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
           </label>
         </Section>}
 
-        <Section title="Vzhled" footer={desktop ? "Auto: podle nastavení systému." : "Auto: podle nastavení systému. Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
+        <Section title="Vzhled" footer={desktop ? "Auto: podle nastavení systému." : "Auto: podle nastavení systému. Přepínač: žádná lišta, sekce vybíráš tlačítkem vpravo dole. Plocha: dlaždice na hlavní obrazovce, sekce se z nich otevírají. Lišta: sekce v liště dole."}>
           <div className="row">
             <span className="row-title">Režim</span>
             <Segmented<Theme>
@@ -221,6 +221,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
               value={layout}
               onChange={onLayout}
               options={[
+                { value: "float", label: "Přepínač" },
                 { value: "home", label: "Plocha" },
                 { value: "tabs", label: "Lišta" },
               ]}
@@ -233,7 +234,7 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
         {desktop ? (
           <OrderSection
             title="Postranní panel"
-            footer="Na počítači je všechno v panelu vlevo. Na telefonu si plochu nebo lištu nastavíš zvlášť."
+            footer="Na počítači je všechno v panelu vlevo. Na telefonu si navigaci nastavíš zvlášť."
             load={tabOrder}
             save={(o) => (saveTabOrder(o), onOrder())}
           />
@@ -247,6 +248,13 @@ export function Settings({ onError, onLogout, layout, onLayout, onOrder }: {
             }
             load={homeOrder}
             save={(o) => (saveHomeOrder(o), onOrder())}
+          />
+        ) : layout === "float" ? (
+          <OrderSection
+            title="Pořadí v přepínači"
+            footer="Přehled je vždycky nahoře, Nastavení dole. Stejné pořadí má i lišta."
+            load={tabOrder}
+            save={(o) => (saveTabOrder(o), onOrder())}
           />
         ) : (
           <OrderSection

@@ -99,6 +99,13 @@ export const WalletIcon = ({ size }: { size?: number }) => (
   </Icon>
 );
 
+export const HomeIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M3.5 11 12 4l8.5 7" />
+    <path d="M6 9.5V20h12V9.5" />
+  </Icon>
+);
+
 export const MoreIcon = ({ size }: { size?: number }) => (
   <Icon size={size}>
     <circle cx="5.5" cy="12" r="1.2" />

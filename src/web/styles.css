@@ -1851,3 +1851,43 @@ img.sq-icon { background: #fff; }
 .policy ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 5px; }
 .policy b { color: var(--text); font-weight: 600; }
 .row-button.destructive.strong { font-weight: 700; background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* ---------- Switcher layout (Nastavení → Navigace → Přepínač, src/web/Switcher.tsx) ----------
+   No bar: two floating glass buttons at the bottom like iOS Calendar. Right: the open section, which opens the menu
+   of all of them; left: one action of the open screen (the timetable's "Dnes"). */
+.float-app .home { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+.float-pill {
+  position: fixed; z-index: 12; bottom: max(16px, env(safe-area-inset-bottom)); height: 54px; border-radius: 27px;
+  display: inline-flex; align-items: center; gap: 10px; font-size: 1.0625rem; font-weight: 600; color: var(--text);
+  background: var(--chrome); box-shadow: var(--ring-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  transition: transform 300ms var(--ease-spring), box-shadow 200ms ease;
+}
+.float-pill:active { transform: scale(0.95); transition-duration: 80ms; }
+.float-corner { left: max(16px, env(safe-area-inset-left)); padding: 0 22px; animation: fade-in 180ms ease-out both; }
+.float-switch { right: max(16px, env(safe-area-inset-right)); padding: 0 18px 0 7px; }
+.float-switch.open { z-index: 41; box-shadow: 0 0 0 1.5px var(--accent), 0 16px 48px rgba(0, 0, 0, 0.5); }
+.float-switch-icon { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+.float-switch-icon .icon { width: 21px; height: 21px; stroke-width: 2.1; }
+.float-switch .chevron { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.8; margin-left: -2px; transition: transform 250ms var(--ease-spring); }
+.switch-scrim { position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, 0.5); animation: fade-in 180ms ease-out both; }
+.switch-menu {
+  position: fixed; z-index: 40; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px);
+  width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - env(safe-area-inset-top) - 110px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px; border-radius: 30px; background: var(--sheet); box-shadow: var(--ring-bar);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+  transform-origin: 85% 100%; animation: switch-in 260ms var(--ease-spring) both;
+}
+@keyframes switch-in { from { opacity: 0; transform: scale(0.86) translateY(12px); } }
+.switch-row { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 16px; font-size: 1rem; font-weight: 500; text-align: left; }
+.switch-row .icon { width: 20px; height: 20px; flex: none; }
+.switch-row:active { background: var(--fill); }
+.switch-row.on { background: var(--accent-fill); color: var(--accent-text); }
+.switch-label { flex: 1; min-width: 0; }
+.switch-value { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; font-weight: 600; color: var(--text-2); }
+.switch-value:is(.great, .good, .meh, .bad), .switch-value[class*="absence-"] { color: var(--tone); }
+.switch-value.free { color: var(--green); }
+.switch-value.busy { color: var(--red); }
+.switch-sep { height: 1px; margin: 6px 12px; background: var(--hairline); }
+[data-lite] :is(.float-pill, .switch-menu) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+@media (prefers-reduced-motion: reduce) { .switch-menu, .switch-scrim { animation: none; } }
