@@ -35,11 +35,14 @@ const plural = (n: number, one: string, few: string, many: string) => (n === 1 ?
  * which on the frame a screen starts growing out of its tile is a dropped frame. It renders again when `refresh`
  * changes (a screen closed, the order changed); App sets `inert` on it directly.
  */
-export const Home = memo(function Home({ onOpen, onError, homeRef }: {
+export const Home = memo(function Home({ onOpen, onError, homeRef, compact }: {
   onOpen: (tab: Tab) => void;
   onError: (e: unknown) => boolean;
   homeRef: Ref<HTMLDivElement>;
   refresh: number;
+  /** The switcher layout's Přehled: no logo and no list (every section is in the switcher), the day as a time line
+   * and only the glances that have something to show, as small charts. */
+  compact?: boolean;
 }) {
   const now = useNow();
   const today = todayPrague();
@@ -50,6 +53,27 @@ export const Home = memo(function Home({ onOpen, onError, homeRef }: {
   const me = cache.get<{ name: string | null }>("me");
   const ui = useUi();
   const order = homeOrder();
+
+  if (compact)
+    return (
+      <div className="home home-compact" ref={homeRef}>
+        <nav className="overview" aria-label="Přehled">
+          <header className="brand-bar">
+            <span className="brand-date">{new Date().toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Prague" })}</span>
+            <ChildChip />
+          </header>
+          <MoveCard />
+          <TimetableTile day={day} days={week.data?.week === mondayOf(day) ? week.data.days : undefined} now={now} loading={week.loading} onOpen={onOpen} timeline />
+          <div className="widgets">
+            <GradesGlance onOpen={onOpen} />
+            <AbsenceGlance onOpen={onOpen} />
+            <LunchGlance onOpen={onOpen} />
+            <TestsGlance onOpen={onOpen} />
+            <HolidaysGlance onOpen={onOpen} />
+          </div>
+        </nav>
+      </div>
+    );
 
   if (ui === "new")
     // The new look: the timetable card, the first four parts as widgets, the rest (and Settings) as one list.
@@ -229,12 +253,14 @@ function LunchTile({ onOpen }: { onOpen: (tab: Tab) => void }) {
   );
 }
 
-function TimetableTile({ day, days, now, loading, onOpen }: {
+function TimetableTile({ day, days, now, loading, onOpen, timeline }: {
   day: string;
   days?: TimetableResponse["days"];
   now: number;
   loading: boolean;
   onOpen: (tab: Tab) => void;
+  /** the day as a time line under the lesson (Přehled of the switcher layout) */
+  timeline?: boolean;
 }) {
   const today = todayPrague();
   const ui = useUi();
@@ -276,6 +302,23 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
     meta = `${next.start}–${next.end} · ${next.teacher}`;
   }
 
+  if (timeline && lessons.length > 0 && (overview || !live))
+    // Switcher Přehled, a day still ahead: its first lesson big, the whole day as a time line under it.
+    return (
+      <button className="tile glass tile-timetable" data-tile="timetable" onClick={() => onOpen("timetable")}>
+        <span className="tile-top">
+          <span className="tile-eyebrow">{eyebrow}</span>
+        </span>
+        <span className="tile-body">
+          <span className="hero-main">
+            <span className="hero-subject hero-span">{title}</span>
+          </span>
+          <span className="tile-sub">{meta} · začíná {shownSubject(lessons[0].subject)} v {roomLabel(lessons[0])}</span>
+          <DayLine lessons={lessons} now={now} live={live} />
+        </span>
+      </button>
+    );
+
   if (ui === "new" && overview)
     // New look: the whole day as a short timetable, with no lesson singled out yet.
     return (
@@ -313,7 +356,9 @@ function TimetableTile({ day, days, now, loading, onOpen }: {
           {room && <span className="hero-room">{room}</span>}
         </span>
         <span className="tile-sub">{meta}</span>
-        {ui === "new" && live && lessons.length > 0 ? (
+        {timeline && lessons.length > 0 ? (
+          <DayLine lessons={lessons} now={now} live={live} />
+        ) : ui === "new" && live && lessons.length > 0 ? (
           // New look: the whole day as one segment per lesson, filled as it passes.
           <span className="hero-segments" aria-hidden="true">
             {lessons.map((l) => (
@@ -508,5 +553,155 @@ function ChildChip() {
         </>
       )}
     </span>
+  );
+}
+
+/** The day as a time line: one block per lesson, a gap where there's a break, the passing lesson filling up. */
+function DayLine({ lessons, now, live }: { lessons: { start: string; end: string; subject: string }[]; now: number; live: boolean }) {
+  return (
+    <span className="day-line-wrap" aria-hidden="true">
+      <span className="day-line">
+        {lessons.map((l, i) => {
+          const s = minutes(l.start);
+          const e = minutes(l.end);
+          const state = !live ? "" : e <= now ? "past" : s <= now ? "now" : "";
+          const gap = i > 0 && s - minutes(lessons[i - 1].end) > 15;
+          return (
+            <span key={l.start} className="dl-cell">
+              {gap && <span className="dl-gap" />}
+              <span className={`dl-block ${state}`}>
+                {state === "now" && <span className="dl-fill" style={{ transform: `scaleX(${Math.min(1, (now - s) / (e - s))})` }} />}
+                <span className="dl-name">{l.subject}</span>
+              </span>
+            </span>
+          );
+        })}
+      </span>
+      <span className="day-axis">
+        <span>{lessons[0].start}</span>
+        <span>{lessons[lessons.length - 1].end}</span>
+      </span>
+    </span>
+  );
+}
+
+function Glance({ id, label, icon, children, onOpen }: { id: Tab; label: string; icon: ReactNode; children: ReactNode; onOpen: (tab: Tab) => void }) {
+  return (
+    <button className={`tile glass tile-widget glance tile-${id}`} data-tile={id} onClick={() => onOpen(id)}>
+      <span className="widget-head">
+        {icon}
+        {label}
+      </span>
+      {children}
+    </button>
+  );
+}
+
+/** The average and one bar per subject (taller = better), each in its grade's colour. */
+function GradesGlance({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const subjects = (cache.get<GradesResponse>("grades")?.subjects ?? []).filter((s) => s.average !== null);
+  if (!subjects.length) return null;
+  const avgs = subjects.map((s) => s.average!);
+  const overall = avgs.reduce((a, b) => a + b, 0) / avgs.length;
+  return (
+    <Glance id="grades" label="Známky" icon={<GradesIcon />} onOpen={onOpen}>
+      <span className="glance-row">
+        <span className={`tile-value ${tone(overall)}`}>{overall.toFixed(2).replace(".", ",")}</span>
+        <span className="glance-bars">
+          {subjects.slice(0, 8).map((s) => (
+            <span key={s.name} className={tone(s.average)} style={{ height: `${Math.max(12, ((5 - s.average!) / 4) * 100)}%` }} />
+          ))}
+        </span>
+      </span>
+    </Glance>
+  );
+}
+
+/** Absence as a ring filling towards the limit. */
+function AbsenceGlance({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const total = cache.get<Absence>("absence")?.total;
+  if (!total) return null;
+  const over = (cache.get<Absence>("absence")?.subjects ?? []).some((s) => s.percent >= LIMIT);
+  const level = over ? "high" : total.percent >= LIMIT - 10 ? "mid" : "low";
+  return (
+    <Glance id="absence" label="Absence" icon={<AbsenceIcon />} onOpen={onOpen}>
+      <span className="glance-row">
+        <span className="tile-sub">z {LIMIT} %</span>
+        <span className={`glance-ring absence-${level}`} style={{ ["--p" as string]: `${Math.min(100, (total.percent / LIMIT) * 100)}%` }}>
+          <span>{Math.round(total.percent)} %</span>
+        </span>
+      </span>
+    </Glance>
+  );
+}
+
+/** Today's (or the next day's) ordered meal. */
+function LunchGlance({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const data = cache.get<CanteenResponse>("canteen");
+  if (!data?.connected) return null;
+  const today = todayPrague();
+  const late = nowMinutesPrague() >= 14 * 60;
+  const day = data.days.find((d) => (d.date > today || (d.date === today && !late)) && !d.closed);
+  if (!day) return null;
+  const meal = day.meals.find((m) => m.ordered);
+  const when = day.date === today ? "dnes" : day.date === addDays(today, 1) ? "zítra" : WEEKDAYS[weekdayIndex(day.date)].toLowerCase();
+  return (
+    <Glance id="lunch" label={`Oběd ${when}`} icon={<UtensilsIcon />} onOpen={onOpen}>
+      <span className="tile-body">
+        <span className={`tile-value ${meal ? "" : "busy"}`}>{meal ? (meal.number ? `č. ${meal.number}` : "Máš") : "Nic"}</span>
+        <span className="tile-sub">{meal ? meal.name : "Nemáš objednáno"}</span>
+      </span>
+    </Glance>
+  );
+}
+
+/** Tests of the coming week, only when there are any. */
+function TestsGlance({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const today = todayPrague();
+  const groups = groupsOf(cache.get<Day[][]>(permanentKey(mondayOf(today))));
+  const tests = (cache.get<UpcomingTests>("tests:upcoming")?.tests ?? [])
+    .filter((t) => !t.hidden && t.date >= today && t.date <= addDays(today, 6) && forMe(t, groups))
+    .sort((a, b) => a.date.localeCompare(b.date) || minutes(a.start) - minutes(b.start));
+  if (!tests.length) return null;
+  const next = tests[0];
+  const when = next.date === today ? "dnes" : next.date === addDays(today, 1) ? "zítra" : WEEKDAYS[weekdayIndex(next.date)].toLowerCase();
+  return (
+    <Glance id="tests" label="Testy" icon={<TestIcon />} onOpen={onOpen}>
+      <span className="tile-body">
+        <span className="tile-value">{tests.length}</span>
+        <span className="tile-sub">{`${TEST_KINDS[next.kind]} ${next.subject} ${when}`}</span>
+      </span>
+    </Glance>
+  );
+}
+
+/** Days to the next holiday, and a bar of how much of the stretch since the last one is behind. */
+function HolidaysGlance({ onOpen }: { onOpen: (tab: Tab) => void }) {
+  const today = todayPrague();
+  const on = dayOff(today);
+  const i = DAYS_OFF.findIndex((d) => d.from > today);
+  const next = DAYS_OFF[i];
+  if (!on && !next) return null;
+  if (on)
+    return (
+      <Glance id="holidays" label="Prázdniny" icon={<PalmIcon />} onOpen={onOpen}>
+        <span className="tile-body">
+          <span className="tile-value glance-small">Teď volno</span>
+          <span className="tile-sub">{on.name}</span>
+        </span>
+      </Glance>
+    );
+  const n = daysBetween(today, next.from);
+  const since = i > 0 ? addDays(DAYS_OFF[i - 1].to, 1) : addDays(next.from, -60);
+  const span = Math.max(1, daysBetween(since, next.from));
+  return (
+    <Glance id="holidays" label="Prázdniny" icon={<PalmIcon />} onOpen={onOpen}>
+      <span className="tile-body">
+        <span className="tile-value">{n} {n === 1 ? "den" : n < 5 ? "dny" : "dní"}</span>
+        <span className="glance-track">
+          <span style={{ transform: `scaleX(${Math.min(1, Math.max(0, 1 - n / span))})` }} />
+        </span>
+      </span>
+    </Glance>
   );
 }

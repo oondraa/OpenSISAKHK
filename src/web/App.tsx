@@ -259,7 +259,7 @@ export function App() {
           <CornerContext.Provider value={setCorner}>
             <main className="tab-content" key={overview ? "overview" : tab}>
               {overview ? (
-                <Home homeRef={home} onOpen={(t) => (setTab(t), setOverview(false))} onError={onError} refresh={closedAt} />
+                <Home homeRef={home} onOpen={(t) => (setTab(t), setOverview(false))} onError={onError} refresh={closedAt} compact />
               ) : (
                 content(tab)
               )}

@@ -1891,3 +1891,62 @@ img.sq-icon { background: #fff; }
 .switch-sep { height: 1px; margin: 6px 12px; background: var(--hairline); }
 [data-lite] :is(.float-pill, .switch-menu) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .switch-menu, .switch-scrim { animation: none; } }
+
+/* ---------- Amber accent (chosen 2026-12-25) ----------
+   The ember #ff5a1f in solid blocks was too loud on black. Controls take iOS's system orange instead, and what is
+   chosen or "now" is tinted, not filled (as in iOS dark mode). The logo keeps the ember: --brand. */
+:root[data-ui="new"] { --brand: #ff5a1f; --accent: #ff9f0a; --accent-text: #ffb340; --accent-fill: rgba(255, 159, 10, 0.15); --on-accent: #000; }
+:root[data-ui="new"][data-theme="light"] { --accent: #ff9500; --accent-text: #b45f00; --accent-fill: rgba(255, 149, 0, 0.14); --on-accent: #000; }
+[data-ui="new"] .brand-mark b, [data-ui="new"] .sidebar-brand b { color: var(--brand); }
+/* Chosen day: a tint and amber figures instead of a solid pill. */
+[data-ui="new"] .day-thumb { background: var(--accent-fill); box-shadow: none; }
+[data-ui="new"] .day.active .day-name { color: var(--accent-text); }
+[data-ui="new"] .day.active .day-num { color: var(--accent-text); }
+[data-ui="new"] .day.active[class*="mark-"]::after { background: var(--accent-text); }
+/* The lesson on now: tinted, the text stays readable in its own colours. */
+[data-ui="new"] .tt-row.now { background: var(--accent-fill); }
+[data-ui="new"] .tt-row.now :is(*, .tt-room, .tt-meta) { color: inherit; }
+[data-ui="new"] .tt-row.now .tt-period { color: var(--accent-text); }
+[data-ui="new"] .tt-row.lunch.now { background: color-mix(in srgb, var(--green) 15%, transparent); }
+[data-ui="new"] .tt-row.online.now { background: color-mix(in srgb, var(--teal) 15%, transparent); }
+[data-ui="new"] .tt-row.online.now .tag-online { background: color-mix(in srgb, var(--teal) 18%, transparent); }
+/* The home timetable card: a surface like the rest, amber only for "now" and the room. */
+[data-ui="new"] .overview .tile-timetable { background: var(--surface); color: var(--text); }
+[data-ui="new"] .overview .tile-timetable :is(.tile-sub, .tile-eyebrow, .hero-room, .hero-subject, .hero-span) { color: inherit; }
+[data-ui="new"] .overview .tile-timetable .tile-sub { color: var(--text-2); }
+[data-ui="new"] .overview .tile-timetable :is(.tile-eyebrow, .hero-room) { color: var(--accent-text); }
+[data-ui="new"] .overview .hero-segments > span { background: var(--fill); }
+[data-ui="new"] .overview .hero-segments > span > span, [data-ui="new"] .overview .hero-segments > span.now > span { background: var(--accent); }
+[data-ui="new"] .overview .tile-timetable :is(.live-dot, .dot) { background: var(--accent); }
+.float-switch-icon { background: var(--accent-fill); color: var(--accent-text); }
+
+/* ---------- Switcher Přehled (Home compact): the day as a time line, glances as small charts ---------- */
+.home-compact .brand-bar { align-items: center; padding: 10px 6px 2px; }
+.home-compact .brand-date { font-size: 1.0625rem; font-weight: 600; color: var(--text-2); }
+.home-compact .brand-date::first-letter { text-transform: uppercase; }
+.home-compact .brand-bar .child-chip { margin-left: auto; margin-right: 0; }
+.home-compact .tile-timetable :is(.tile-icon, .tile-label) { display: none; }
+.day-line-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 14px; }
+.day-line { display: flex; gap: 3px; height: 48px; }
+.dl-cell { flex: 1; min-width: 0; display: flex; gap: 3px; }
+.dl-gap { flex: 0 0 14px; }
+.dl-block { position: relative; flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: flex-end; padding: 6px; border-radius: 10px; background: var(--fill); }
+.dl-block.past { opacity: 0.45; }
+.dl-block.now { background: var(--accent-fill); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dl-fill { position: absolute; inset: 0; background: var(--accent-fill); transform-origin: 0 50%; }
+.dl-name { position: relative; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.02em; color: var(--text-2); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.dl-block.now .dl-name { color: var(--accent-text); }
+.day-axis { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.home-compact .widgets .glance { min-height: 120px; justify-content: space-between; }
+.glance-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; width: 100%; }
+.glance-row .tile-value { margin-bottom: 0; }
+.glance-bars { display: flex; align-items: flex-end; gap: 4px; height: 38px; flex: 0 1 84px; }
+.glance-bars > span { flex: 1; min-width: 4px; border-radius: 3px; background: var(--tone, var(--green)); }
+.glance-ring { --p: 0%; flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--tone) 0 var(--p), var(--fill) var(--p) 100%); }
+.glance-ring > span { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 0.8125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.glance-track { display: block; width: 100%; height: 6px; margin-top: 10px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.glance-track > span { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; }
+[data-ui="new"] .tile-widget .tile-value.glance-small { font-size: 1.375rem; }
+.home-compact .tile-timetable .hero-subject { white-space: normal; overflow: visible; font-size: clamp(2rem, 11vw, 3rem); line-height: 1.05; }
+[data-ui="new"] .glance-row .tile-value { flex: none; max-width: none; overflow: visible; }
+.glance-bars { min-width: 0; }
